@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PACKAGE_ROOT="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+WORKSPACE_ROOT="$(CDPATH= cd -- "$PACKAGE_ROOT/../.." && pwd -P)"
+mode="${1:-}"
+
+case "$mode" in
+    platform|audit) ;;
+    *) echo "Usage: check-composer-environment platform|audit" >&2; exit 2 ;;
+esac
+
+# An audit in a plugin without installed dependencies can misleadingly succeed
+# with no packages checked. Resolve the actual installed Composer project first.
+if [ -f "$PACKAGE_ROOT/vendor/composer/installed.json" ]; then
+    COMPOSER_PROJECT_ROOT="$PACKAGE_ROOT"
+elif [ "$PACKAGE_ROOT" = "$WORKSPACE_ROOT/plugins/icon-manager" ] \
+    && [ -f "$WORKSPACE_ROOT/.ddev/config.yaml" ] \
+    && [ -f "$WORKSPACE_ROOT/vendor/composer/installed.json" ]; then
+    COMPOSER_PROJECT_ROOT="$WORKSPACE_ROOT"
+else
+    echo "No installed Composer environment found for Icon Manager. Install dependencies before running the gate." >&2
+    exit 2
+fi
+
+printf 'Checking %s against installed dependencies in %s\n' "$mode" "$COMPOSER_PROJECT_ROOT"
+unset COMPOSER
+case "$mode" in
+    platform)
+        exec composer --working-dir="$COMPOSER_PROJECT_ROOT" check-platform-reqs --no-interaction
+        ;;
+    audit)
+        exec composer --working-dir="$COMPOSER_PROJECT_ROOT" audit --abandoned=report --no-interaction
+        ;;
+esac

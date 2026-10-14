@@ -44,76 +44,6 @@ return [
 
 
         // ========================================
-        // SVG OPTIMIZATION
-        // ========================================
-        // SVG optimization and scan control settings
-
-        'enableOptimization' => true,
-        'enableOptimizationBackup' => true,
-
-        // Where optimization backups are stored. Use a Craft path alias
-        // (@storage recommended — it survives cache clears). Leave 'backupVolumeUid'
-        // empty to use 'backupPath'; set it to an asset volume UID to store
-        // backups in that volume instead.
-        'backupPath' => '@storage/icon-manager/backups',
-        'backupVolumeUid' => null,
-
-        // Scan control settings (what to detect during optimization scans)
-        'scanClipPaths' => true,              // Scan for unused clip-paths
-        'scanMasks' => true,                  // Scan for unused masks
-        'scanFilters' => true,                // Scan for filters
-        'scanComments' => true,               // Scan for comments
-        'scanInlineStyles' => true,           // Scan for inline styles
-        'scanLargeFiles' => true,             // Scan for large files (>10KB)
-        'scanWidthHeight' => true,            // Scan for width/height without viewBox
-        'scanWidthHeightWithViewBox' => false, // Scan for width/height even with viewBox
-
-        // PHP Optimizer rules (what to apply during optimization)
-        // Risky rules are grouped in the CP and only applied when explicitly allowed.
-        'optimizeAllowRiskyRules' => true,
-
-        // Conversion rules
-        'optimizeConvertColorsToHex' => true,
-        'optimizeConvertCssClasses' => true,
-        'optimizeConvertEmptyTags' => true,
-        'optimizeConvertInlineStyles' => true,
-        'optimizeFixAttributeNames' => true,
-
-        // Minification rules
-        'optimizeMinifyCoordinates' => true,
-        'optimizeMinifyTransformations' => true,
-
-        // Removal rules
-        'optimizeRemoveAriaAndRole' => false,
-        'optimizeRemoveComments' => true,
-        'optimizeRemoveDataAttributes' => false,
-        'optimizeRemoveDefaultAttributes' => true,
-        'optimizeRemoveDeprecatedAttributes' => true,
-        'optimizeRemoveDoctype' => true,
-        'optimizeRemoveDuplicateElements' => true,
-        'optimizeRemoveEmptyGroups' => true,
-        'optimizeRemoveEnableBackground' => true,
-        'optimizeRemoveEmptyAttributes' => true,
-        'optimizeRemoveEmptyTextElements' => true,
-        'optimizeRemoveInkscapeFootprints' => true,
-        'optimizeRemoveInvisibleCharacters' => true,
-        'optimizeRemoveMetadata' => true,
-        'optimizeRemoveNonStandardAttributes' => false,
-        'optimizeRemoveNonStandardTags' => false,
-        'optimizeRemoveTitleAndDesc' => false,
-        'optimizeRemoveUnsafeElements' => true,
-        'optimizeRemoveWhitespace' => true,
-        'optimizeRemoveUnusedNamespaces' => true,
-        'optimizeRemoveUnusedMasks' => true,
-        'optimizeRemoveWidthHeight' => true,
-
-        // Structure rules
-        'optimizeFlattenGroups' => true,
-        'optimizeScopeSvgStyles' => false,
-        'optimizeSortAttributes' => true,
-
-
-        // ========================================
         // INTERFACE SETTINGS
         // ========================================
         // Control panel interface options
@@ -190,6 +120,6 @@ return [
         ],
         'cacheStorageMethod' => 'craft',      // Use Craft's configured application cache
         'enableCache' => true,
-        'cacheDuration' => 2592000,           // 30 days
+        'cacheDuration' => 604800,            // 7 days
     ],
 ];

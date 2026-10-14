@@ -421,7 +421,7 @@ class Icon extends Model implements \JsonSerializable
      * from <style> contents as defense-in-depth.
      *
      * @since 5.14.0 Promoted from private instance method to public static for
-     *   reuse from SvgOptimizerService::getSvgPreview() and IconManagerVariable::injectSprite().
+     *   reuse from IconManagerVariable::injectSprite().
      */
     public static function sanitizeSvg(?string $svg): ?string
     {

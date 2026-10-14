@@ -10,10 +10,8 @@ declare(strict_types=1);
 
 namespace lindemannrock\iconmanager\tests\Integration;
 
-use Craft;
 use lindemannrock\iconmanager\IconManager;
 use lindemannrock\iconmanager\models\IconSet;
-use lindemannrock\iconmanager\records\IconSetRecord;
 use lindemannrock\iconmanager\tests\TestCase;
 
 /**
@@ -23,37 +21,35 @@ use lindemannrock\iconmanager\tests\TestCase;
  */
 final class IconSetHandleUniquenessTest extends TestCase
 {
-    private const HANDLE_PREFIX = 'im-test-';
+    private string $handlePrefix;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->deleteHandleRows();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->deleteHandleRows();
-        parent::tearDown();
+        $this->handlePrefix = 'im-test-' . bin2hex(random_bytes(6)) . '-';
     }
 
     public function testNewDuplicateIconSetHandleAutoSuffixesWithHyphen(): void
     {
-        $this->saveSeedIconSet(self::HANDLE_PREFIX . 'icons');
+        $this->saveSeedIconSet($this->handlePrefix . 'icons');
 
-        $iconSet = $this->makeIconSet('Icons', self::HANDLE_PREFIX . 'icons');
+        $iconSet = $this->makeIconSet('Icons', $this->handlePrefix . 'icons');
 
-        self::assertTrue(IconManager::getInstance()->iconSets->saveIconSet($iconSet), implode(', ', $iconSet->getFirstErrors()));
-        self::assertSame(self::HANDLE_PREFIX . 'icons-1', $iconSet->handle);
-        self::assertNotSame(self::HANDLE_PREFIX . 'icons1', $iconSet->handle);
+        $saved = IconManager::getInstance()->iconSets->saveIconSet($iconSet);
+        if ($iconSet->id !== null) {
+            $this->trackSeededSetId($iconSet->id);
+        }
+        self::assertTrue($saved, implode(', ', $iconSet->getFirstErrors()));
+        self::assertSame($this->handlePrefix . 'icons-1', $iconSet->handle);
+        self::assertNotSame($this->handlePrefix . 'icons1', $iconSet->handle);
     }
 
     public function testExistingIconSetDuplicateHandleRejects(): void
     {
-        $this->saveSeedIconSet(self::HANDLE_PREFIX . 'icons-one');
-        $iconSet = $this->saveSeedIconSet(self::HANDLE_PREFIX . 'icons-two');
+        $this->saveSeedIconSet($this->handlePrefix . 'icons-one');
+        $iconSet = $this->saveSeedIconSet($this->handlePrefix . 'icons-two');
 
-        $iconSet->handle = self::HANDLE_PREFIX . 'icons-one';
+        $iconSet->handle = $this->handlePrefix . 'icons-one';
 
         self::assertFalse(IconManager::getInstance()->iconSets->saveIconSet($iconSet));
         self::assertSame('Handle must be unique.', $iconSet->getFirstError('handle'));
@@ -61,10 +57,14 @@ final class IconSetHandleUniquenessTest extends TestCase
 
     public function testIconSetHandleNormalizesToKebabSlug(): void
     {
-        $iconSet = $this->makeIconSet('Icons', 'IM Test Mixed Case');
+        $iconSet = $this->makeIconSet('Icons', $this->handlePrefix . 'Mixed Case');
 
-        self::assertTrue(IconManager::getInstance()->iconSets->saveIconSet($iconSet), implode(', ', $iconSet->getFirstErrors()));
-        self::assertSame('im-test-mixed-case', $iconSet->handle);
+        $saved = IconManager::getInstance()->iconSets->saveIconSet($iconSet);
+        if ($iconSet->id !== null) {
+            $this->trackSeededSetId($iconSet->id);
+        }
+        self::assertTrue($saved, implode(', ', $iconSet->getFirstErrors()));
+        self::assertSame($this->handlePrefix . 'mixed-case', $iconSet->handle);
     }
 
     private function makeIconSet(string $name, string $handle): IconSet
@@ -84,16 +84,13 @@ final class IconSetHandleUniquenessTest extends TestCase
     {
         $iconSet = $this->makeIconSet($handle, $handle);
 
-        self::assertTrue(IconManager::getInstance()->iconSets->saveIconSet($iconSet), implode(', ', $iconSet->getFirstErrors()));
+        $saved = IconManager::getInstance()->iconSets->saveIconSet($iconSet);
+        if ($iconSet->id !== null) {
+            $this->trackSeededSetId($iconSet->id);
+        }
+        self::assertTrue($saved, implode(', ', $iconSet->getFirstErrors()));
         $this->trackSeededSetId((int)$iconSet->id);
 
         return $iconSet;
-    }
-
-    private function deleteHandleRows(): void
-    {
-        Craft::$app->getDb()->createCommand()
-            ->delete(IconSetRecord::tableName(), ['like', 'handle', self::HANDLE_PREFIX])
-            ->execute();
     }
 }

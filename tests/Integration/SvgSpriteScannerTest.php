@@ -143,9 +143,7 @@ final class SvgSpriteScannerTest extends TestCase
     /**
      * Build an unsaved IconSet wired with the given type-settings. SvgSprite
      * doesn't query the DB — it only reads $iconSet->settings + handle + id
-     * — so a synthetic id avoids touching `iconmanager_iconsets`. Handle
-     * carries the marker prefix anyway so any accidental DB write would be
-     * caught by tearDown's purge.
+     * — so a synthetic id avoids touching `iconmanager_iconsets`.
      */
     private function buildIconSet(array $settings): IconSet
     {

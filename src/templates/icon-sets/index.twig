@@ -17,26 +17,13 @@
 
 {% extends 'lindemannrock-base/_layouts/cp-table' %}
 
-{% set plugin = craft.app.plugins.getPlugin('icon-manager') %}
-{% set settings = plugin.settings %}
-
-{# Build columns array - conditionally include Optimize column #}
 {% set columns = [
     {key: 'name', label: 'Name'|t('icon-manager'), sortable: true},
     {key: 'handle', label: 'Handle'|t('icon-manager')},
     {key: 'type', label: 'Type'|t('icon-manager'), sortable: true, hideable: true},
     {key: 'iconCount', label: 'Icons'|t('icon-manager'), sortable: true, hideable: true},
-] %}
-
-{% if settings.enableOptimization %}
-    {% set columns = columns|merge([
-        {key: 'optimizationIssueCount', label: 'Optimize'|t('icon-manager'), sortable: true, hideable: true},
-    ]) %}
-{% endif %}
-
-{% set columns = columns|merge([
     {key: 'enabled', label: 'Enabled'|t('icon-manager'), sortable: true},
-]) %}
+] %}
 
 {% set tableConfig = {
     plugin: {
@@ -138,26 +125,6 @@
 
     {# Icons count column #}
     <td data-column="iconCount" class="lr-hideable-column">{{ item.getIconCount()|number_format }}</td>
-
-    {# Optimize column (conditional) #}
-    {% if settings.enableOptimization %}
-        <td data-column="optimizationIssueCount" class="lr-hideable-column">
-            {% set issueCount = item.getOptimizationIssueCount() %}
-            {% if item.type in ['svg-folder', 'folder'] %}
-                {% if issueCount > 0 %}
-                    <a href="{{ url('icon-manager/icon-sets/' ~ item.id ~ '#optimization') }}"
-                       style="text-decoration: none;"
-                       title="{{ 'View optimization details'|t('icon-manager') }}">
-                        {{ issueCount }}
-                    </a>
-                {% else %}
-                    <span style="color: #10b981;">&#10003;</span>
-                {% endif %}
-            {% else %}
-                <span class="light">—</span>
-            {% endif %}
-        </td>
-    {% endif %}
 
     {# Enabled column #}
     <td data-column="enabled">

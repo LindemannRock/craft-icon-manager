@@ -11,15 +11,14 @@ declare(strict_types=1);
 namespace lindemannrock\iconmanager\tests\Integration;
 
 use lindemannrock\iconmanager\tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * @since 5.18.0
  */
 final class TemplateEscapingTest extends TestCase
 {
-    /**
-     * @dataProvider pathInfoBoxTemplates
-     */
+    #[DataProvider('pathInfoBoxTemplates')]
     public function testPathInfoBoxesEscapeDynamicPaths(string $templatePath, string $variable): void
     {
         $contents = (string)file_get_contents($templatePath);

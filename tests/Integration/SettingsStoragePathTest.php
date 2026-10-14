@@ -19,12 +19,18 @@ use lindemannrock\iconmanager\tests\TestCase;
  */
 final class SettingsStoragePathTest extends TestCase
 {
-    private const ENV_NAME = 'LR_ICON_MANAGER_PATH_TEST';
+    private string $envName;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->envName = 'LR_ICON_MANAGER_PATH_TEST_' . strtoupper(bin2hex(random_bytes(8)));
+    }
 
     protected function tearDown(): void
     {
-        putenv(self::ENV_NAME);
-        unset($_ENV[self::ENV_NAME], $_SERVER[self::ENV_NAME]);
+        putenv($this->envName);
+        unset($_ENV[$this->envName], $_SERVER[$this->envName]);
 
         parent::tearDown();
     }
@@ -58,7 +64,7 @@ final class SettingsStoragePathTest extends TestCase
         $this->setEnvValue(Craft::getAlias('@webroot/dist/assets/icons'));
 
         $settings = new Settings();
-        $settings->iconSetsPath = '$' . self::ENV_NAME;
+        $settings->iconSetsPath = '$' . $this->envName;
 
         self::assertTrue($settings->validate(['iconSetsPath']));
     }
@@ -83,8 +89,8 @@ final class SettingsStoragePathTest extends TestCase
 
     private function setEnvValue(string $value): void
     {
-        putenv(self::ENV_NAME . '=' . $value);
-        $_ENV[self::ENV_NAME] = $value;
-        $_SERVER[self::ENV_NAME] = $value;
+        putenv($this->envName . '=' . $value);
+        $_ENV[$this->envName] = $value;
+        $_SERVER[$this->envName] = $value;
     }
 }

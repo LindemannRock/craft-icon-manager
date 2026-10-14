@@ -29,20 +29,7 @@ final class PostgresDialectSafetyTest extends TestCase
      * directly over one is a PostgreSQL type error; the linter needs the names
      * since types aren't visible in source.
      */
-    private const BOOLEAN_COLUMNS = [
-        'enabled', 'enableCache', 'enableOptimization', 'enableOptimizationBackup',
-        'scanClipPaths', 'scanMasks', 'scanFilters', 'scanComments',
-        'scanInlineStyles', 'scanLargeFiles', 'scanWidthHeight', 'scanWidthHeightWithViewBox',
-        'optimizeAllowRiskyRules', 'optimizeConvertColorsToHex', 'optimizeConvertCssClasses', 'optimizeConvertEmptyTags',
-        'optimizeConvertInlineStyles', 'optimizeFixAttributeNames', 'optimizeFlattenGroups', 'optimizeMinifyCoordinates',
-        'optimizeMinifyTransformations', 'optimizeRemoveAriaAndRole', 'optimizeRemoveComments', 'optimizeRemoveDataAttributes',
-        'optimizeRemoveDefaultAttributes', 'optimizeRemoveDeprecatedAttributes', 'optimizeRemoveDoctype', 'optimizeRemoveDuplicateElements',
-        'optimizeRemoveEmptyGroups', 'optimizeRemoveEnableBackground', 'optimizeRemoveEmptyAttributes', 'optimizeRemoveEmptyTextElements',
-        'optimizeRemoveInkscapeFootprints', 'optimizeRemoveInvisibleCharacters', 'optimizeRemoveMetadata', 'optimizeRemoveNonStandardAttributes',
-        'optimizeRemoveNonStandardTags', 'optimizeRemoveTitleAndDesc', 'optimizeRemoveUnsafeElements', 'optimizeRemoveWhitespace',
-        'optimizeRemoveUnusedNamespaces', 'optimizeRemoveUnusedMasks', 'optimizeRemoveWidthHeight', 'optimizeScopeSvgStyles',
-        'optimizeSortAttributes', 'showSeconds',
-    ];
+    private const BOOLEAN_COLUMNS = ['enabled', 'enableCache', 'showSeconds'];
 
     public function testRawSqlLiteralsAreDialectSafe(): void
     {

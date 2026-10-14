@@ -21,3 +21,12 @@ release-please-config.json export-ignore
 .github/ export-ignore
 .githooks/ export-ignore
 scripts/ export-ignore
+
+# Package development and internal records
+.internal/ export-ignore
+CLAUDE.md export-ignore
+node_modules/ export-ignore
+vendor/ export-ignore
+package.json export-ignore
+package-lock.json export-ignore
+.phpunit.cache/ export-ignore

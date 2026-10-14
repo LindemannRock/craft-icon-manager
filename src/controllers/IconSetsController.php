@@ -9,11 +9,8 @@
 namespace lindemannrock\iconmanager\controllers;
 
 use Craft;
-use craft\helpers\App;
-use craft\helpers\FileHelper;
 use craft\web\Controller;
 use lindemannrock\base\helpers\CpNavHelper;
-use lindemannrock\base\helpers\DateFormatHelper;
 use lindemannrock\iconmanager\IconManager;
 use lindemannrock\iconmanager\models\IconSet;
 use lindemannrock\logginglibrary\traits\LoggingTrait;
@@ -100,18 +97,6 @@ class IconSetsController extends Controller
                     throw new ForbiddenHttpException(Craft::t('icon-manager', 'User does not have permission to edit icon sets.'));
                 }
                 break;
-
-            case 'optimize':
-            case 'apply-optimizations':
-            case 'get-backups':
-            case 'restore-backup':
-            case 'get-svg-files':
-            case 'save-optimized-svgs':
-            case 'delete-backup':
-                if (!$user->checkPermission('iconManager:manageOptimization')) {
-                    throw new ForbiddenHttpException(Craft::t('icon-manager', 'User does not have permission to manage SVG optimization.'));
-                }
-                break;
         }
 
         return parent::beforeAction($action);
@@ -150,7 +135,7 @@ class IconSetsController extends Controller
             $search = mb_substr($search, 0, 64);
         }
 
-        $validSortFields = ['name', 'type', 'iconCount', 'optimizationIssueCount', 'enabled'];
+        $validSortFields = ['name', 'type', 'iconCount', 'enabled'];
         $sort = (string) $request->getQueryParam('sort', 'name');
         if (!in_array($sort, $validSortFields, true)) {
             $sort = 'name';
@@ -219,15 +204,12 @@ class IconSetsController extends Controller
     private function sortIconSets(array $iconSets, string $sort, string $dir): array
     {
         // Pre-compute expensive sort values once per icon set. usort can call
-        // the comparator O(N log N) times — without this, getIconCount() runs
-        // a DB lookup and getOptimizationIssueCount() runs a full disk scan
-        // every single comparison.
+        // the comparator O(N log N) times — cache the icon count DB lookup
+        // for the duration of this sort.
         $sortValues = [];
-        if (in_array($sort, ['iconCount', 'optimizationIssueCount'], true)) {
+        if ($sort === 'iconCount') {
             foreach ($iconSets as $iconSet) {
-                $sortValues[$iconSet->id] = $sort === 'iconCount'
-                    ? $iconSet->getIconCount()
-                    : $iconSet->getOptimizationIssueCount();
+                $sortValues[$iconSet->id] = $iconSet->getIconCount();
             }
         }
 
@@ -236,7 +218,7 @@ class IconSetsController extends Controller
         usort($iconSets, function(IconSet $a, IconSet $b) use ($sort, $multiplier, $sortValues): int {
             $cmp = match ($sort) {
                 'type' => strcasecmp((string) $a->type, (string) $b->type),
-                'iconCount', 'optimizationIssueCount' => $sortValues[$a->id] <=> $sortValues[$b->id],
+                'iconCount' => $sortValues[$a->id] <=> $sortValues[$b->id],
                 'enabled' => ((int) $a->enabled) <=> ((int) $b->enabled),
                 default => strcasecmp((string) $a->name, (string) $b->name),
             };
@@ -286,12 +268,6 @@ class IconSetsController extends Controller
         // Add icons for preview tab
         if ($iconSet->id) {
             $templateVars['icons'] = IconManager::getInstance()->icons->getIconsBySetId($iconSet->id);
-        }
-
-        // Add optimization data for existing SVG folder icon sets
-        if ($iconSet->id && in_array($iconSet->type, ['svg-folder', 'folder'])) {
-            $templateVars['scanResult'] = IconManager::getInstance()->svgOptimizer->scanIconSet($iconSet);
-            $templateVars['optimizationBackupPath'] = IconManager::getInstance()->getSettings()->getBackupLocationLabel();
         }
 
         return $this->renderTemplate('icon-manager/icon-sets/edit', $templateVars);
@@ -496,415 +472,6 @@ class IconSetsController extends Controller
             Craft::$app->getSession()->setNotice(Craft::t('icon-manager', 'Icons refreshed.'));
         } catch (\Exception $e) {
             Craft::$app->getSession()->setError(Craft::t('icon-manager', 'Could not refresh icons: {error}', ['error' => $e->getMessage()]));
-        }
-
-        return $this->redirectToPostedUrl();
-    }
-
-    /**
-     * Optimize SVG files for an icon set (redirects to edit page optimization tab)
-     *
-     * @param int $iconSetId
-     * @return Response
-     * @since 1.14.0
-     */
-    public function actionOptimize(int $iconSetId): Response
-    {
-        // Redirect to edit page with optimization tab
-        // The standalone optimize page is deprecated - using integrated tab instead
-        return $this->redirect('icon-manager/icon-sets/' . $iconSetId . '#optimization');
-    }
-
-    /**
-     * Apply optimizations to SVG files
-     *
-     * @return Response
-     * @since 1.14.0
-     */
-    public function actionApplyOptimizations(): Response
-    {
-        $this->requirePostRequest();
-
-        // Check if optimization is enabled in settings
-        if (!IconManager::getInstance()->getSettings()->enableOptimization) {
-            Craft::$app->getSession()->setError(
-                Craft::t('icon-manager', 'SVG optimization is disabled in plugin settings.')
-            );
-            return $this->redirectToPostedUrl();
-        }
-
-        // Check if optimization is allowed in this environment
-        if (!$this->isOptimizationAllowed()) {
-            Craft::$app->getSession()->setError(
-                Craft::t('icon-manager', 'SVG optimization is only available in local/development environments.')
-            );
-            return $this->redirectToPostedUrl();
-        }
-
-        $iconSetId = Craft::$app->getRequest()->getRequiredBodyParam('iconSetId');
-        $iconSet = IconManager::getInstance()->iconSets->getIconSetById($iconSetId);
-
-        if (!$iconSet) {
-            throw new \yii\web\NotFoundHttpException(Craft::t('icon-manager', 'Icon set not found'));
-        }
-
-        try {
-            $result = IconManager::getInstance()->svgOptimizer->optimizeIconSet($iconSet);
-
-            if ($result['success']) {
-                if ($result['filesOptimized'] > 0) {
-                    $message = Craft::t('icon-manager', 'Optimized {count} SVG file(s).', [
-                        'count' => $result['filesOptimized'],
-                    ]);
-                    if ($result['backupPath']) {
-                        $message .= ' ' . Craft::t('icon-manager', 'Backup created at: {backup}', [
-                            'backup' => $result['backupPath'],
-                        ]);
-                    }
-                } else {
-                    $message = Craft::t('icon-manager', 'No files needed optimization. All files are already optimized.');
-                }
-
-                Craft::$app->getSession()->setNotice($message);
-            } else {
-                Craft::$app->getSession()->setError(
-                    Craft::t('icon-manager', 'Optimization failed: {error}', ['error' => $result['error']])
-                );
-            }
-        } catch (\Exception $e) {
-            Craft::$app->getSession()->setError(
-                Craft::t('icon-manager', 'Could not optimize SVGs: {error}', ['error' => $e->getMessage()])
-            );
-        }
-
-        return $this->redirectToPostedUrl();
-    }
-
-    /**
-     * Check if SVG optimization is allowed in current environment
-     */
-    private function isOptimizationAllowed(): bool
-    {
-        // Allow if devMode is enabled
-        if (Craft::$app->config->general->devMode) {
-            return true;
-        }
-
-        // Check CRAFT_ENVIRONMENT or ENVIRONMENT variables
-        $environment = App::env('CRAFT_ENVIRONMENT') ?: App::env('ENVIRONMENT');
-        if ($environment) {
-            $allowedEnvironments = ['local', 'dev', 'development'];
-            return in_array(strtolower($environment), $allowedEnvironments);
-        }
-
-        // Default to not allowed
-        return false;
-    }
-
-    /**
-     * Get backups for an icon set as JSON.
-     *
-     * @param int $iconSetId
-     * @return Response
-     * @since 5.16.0
-     */
-    public function actionGetBackups(int $iconSetId): Response
-    {
-        $this->requireAcceptsJson();
-
-        $iconSet = IconManager::getInstance()->iconSets->getIconSetById($iconSetId);
-        if (!$iconSet) {
-            return $this->asJson([
-                'success' => false,
-                'error' => Craft::t('icon-manager', 'Icon set not found'),
-                'backups' => [],
-            ]);
-        }
-
-        $view = Craft::$app->getView();
-        $isDevEnvironment = $this->isOptimizationAllowed();
-        $formatted = [];
-
-        foreach (IconManager::getInstance()->svgOptimizer->listBackups($iconSet->name) as $backup) {
-            $backup['id'] = $backup['name'];
-            $backup['formattedDate'] = DateFormatHelper::formatDatetime($backup['dateTime']);
-            $backup['formattedSize'] = IconManager::getInstance()->svgOptimizer->formatFileSize((int)$backup['size']);
-            $backup['rowActionsHtml'] = $view->renderTemplate('lindemannrock-base/_components/row-actions', [
-                'item' => $backup,
-                'actions' => [
-                    'type' => 'menu',
-                    'icon' => 'settings',
-                    'items' => [
-                        [
-                            'label' => Craft::t('icon-manager', 'Restore'),
-                            'class' => 'restore-backup',
-                            'jsAction' => 'restore',
-                            'showIf' => $isDevEnvironment,
-                            'data' => [
-                                'backup-path' => $backup['path'],
-                                'icon-set-id' => $iconSet->id,
-                            ],
-                        ],
-                        ['type' => 'divider'],
-                        [
-                            'label' => Craft::t('icon-manager', 'Delete'),
-                            'class' => 'delete-backup error',
-                            'jsAction' => 'delete',
-                            'showIf' => $isDevEnvironment,
-                            'data' => [
-                                'backup-path' => $backup['path'],
-                                'icon-set-id' => $iconSet->id,
-                            ],
-                        ],
-                    ],
-                ],
-            ]);
-
-            $formatted[] = $backup;
-        }
-
-        return $this->asJson([
-            'success' => true,
-            'backups' => $formatted,
-        ]);
-    }
-
-    /**
-     * Restore icon set from backup
-     *
-     * @return Response
-     * @since 5.3.0
-     */
-    public function actionRestoreBackup(): Response
-    {
-        $this->requirePostRequest();
-
-        if (!$this->isOptimizationAllowed()) {
-            Craft::$app->getSession()->setError(
-                Craft::t('icon-manager', 'Backup restoration is only available in local/development environments.')
-            );
-            return $this->redirectToPostedUrl();
-        }
-
-        $iconSetId = Craft::$app->getRequest()->getRequiredBodyParam('iconSetId');
-        $backupPath = Craft::$app->getRequest()->getRequiredBodyParam('backupPath');
-
-        $iconSet = IconManager::getInstance()->iconSets->getIconSetById($iconSetId);
-        if (!$iconSet) {
-            throw new \yii\web\NotFoundHttpException(Craft::t('icon-manager', 'Icon set not found'));
-        }
-
-        try {
-            $basePath = FileHelper::normalizePath(IconManager::getInstance()->getSettings()->getResolvedIconSetsPath());
-            $folder = $iconSet->settings['folder'] ?? '';
-            $targetPath = FileHelper::normalizePath($basePath . DIRECTORY_SEPARATOR . $folder);
-
-            // Containment guard — the iconSet `folder` is admin-controlled and the restore
-            // path determines where the backup contents land. A traversal here lets a
-            // dev-environment admin write backup contents to arbitrary directories.
-            if (!str_starts_with($targetPath . DIRECTORY_SEPARATOR, $basePath . DIRECTORY_SEPARATOR)) {
-                Craft::$app->getSession()->setError(
-                    Craft::t('icon-manager', 'Failed to restore from backup.')
-                );
-                return $this->redirectToPostedUrl();
-            }
-
-            if (IconManager::getInstance()->svgOptimizer->restoreFromBackup($backupPath, $targetPath)) {
-                Craft::$app->getSession()->setNotice(
-                    Craft::t('icon-manager', 'Icon set restored from backup successfully.')
-                );
-            } else {
-                Craft::$app->getSession()->setError(
-                    Craft::t('icon-manager', 'Failed to restore from backup.')
-                );
-            }
-        } catch (\Exception $e) {
-            Craft::$app->getSession()->setError(
-                Craft::t('icon-manager', 'Could not restore backup: {error}', ['error' => $e->getMessage()])
-            );
-        }
-
-        return $this->redirectToPostedUrl();
-    }
-
-    /**
-     * Get SVG files for client-side optimization
-     *
-     * @return Response
-     * @since 1.14.0
-     */
-    public function actionGetSvgFiles(): Response
-    {
-        $this->requirePostRequest();
-
-        $request = Craft::$app->getRequest();
-        $iconSetId = $request->getBodyParam('iconSetId');
-        $iconSet = IconManager::getInstance()->iconSets->getIconSetById($iconSetId);
-
-        if (!$iconSet) {
-            return $this->asJson(['success' => false, 'error' => 'Icon set not found']);
-        }
-
-        $basePath = FileHelper::normalizePath(IconManager::getInstance()->getSettings()->getResolvedIconSetsPath());
-        $folder = $iconSet->settings['folder'] ?? '';
-        $folderPath = FileHelper::normalizePath($basePath . DIRECTORY_SEPARATOR . $folder);
-
-        // Containment guard — admin-supplied `folder` could escape the icons base
-        // and dump arbitrary SVG file contents into the JSON response.
-        if (!str_starts_with($folderPath . DIRECTORY_SEPARATOR, $basePath . DIRECTORY_SEPARATOR)) {
-            return $this->asJson(['success' => false, 'error' => 'Folder not found']);
-        }
-
-        if (!is_dir($folderPath)) {
-            return $this->asJson(['success' => false, 'error' => 'Folder not found']);
-        }
-
-        // Get all SVG files
-        $files = [];
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($folderPath, \RecursiveDirectoryIterator::SKIP_DOTS)
-        );
-
-        foreach ($iterator as $file) {
-            if ($file->isFile() && strtolower($file->getExtension()) === 'svg') {
-                $relativePath = str_replace($folderPath . '/', '', $file->getPathname());
-                $content = file_get_contents($file->getPathname());
-
-                $files[] = [
-                    'path' => $file->getPathname(),
-                    'relativePath' => $relativePath,
-                    'content' => $content,
-                ];
-            }
-        }
-
-        return $this->asJson(['success' => true, 'files' => $files]);
-    }
-
-    /**
-     * Save optimized SVG files
-     *
-     * @return Response
-     * @since 1.14.0
-     */
-    public function actionSaveOptimizedSvgs(): Response
-    {
-        $this->requirePostRequest();
-        $this->requireAcceptsJson();
-
-        if (!$this->isOptimizationAllowed()) {
-            return $this->asJson([
-                'success' => false,
-                'error' => 'SVG optimization is only available in local/development environments.',
-            ]);
-        }
-
-        $request = Craft::$app->getRequest();
-        $iconSetId = $request->getBodyParam('iconSetId');
-        $files = $request->getBodyParam('files', []);
-
-        $iconSet = IconManager::getInstance()->iconSets->getIconSetById($iconSetId);
-        if (!$iconSet) {
-            return $this->asJson(['success' => false, 'error' => 'Icon set not found']);
-        }
-
-        try {
-            $basePath = FileHelper::normalizePath(IconManager::getInstance()->getSettings()->getResolvedIconSetsPath());
-            $folder = $iconSet->settings['folder'] ?? '';
-            $folderPath = FileHelper::normalizePath($basePath . DIRECTORY_SEPARATOR . $folder);
-            $includeSubfolders = $iconSet->settings['includeSubfolders'] ?? false;
-
-            // The icon-set folder is admin-controlled. It must stay inside
-            // the configured icons base before backup creation or writes.
-            if (!str_starts_with($folderPath . DIRECTORY_SEPARATOR, $basePath . DIRECTORY_SEPARATOR)) {
-                return $this->asJson(['success' => false, 'error' => 'Folder not found']);
-            }
-
-            // Create backup first
-            $backupPath = IconManager::getInstance()->svgOptimizer->createBackupPublic($folderPath, $iconSet->name, $includeSubfolders);
-            if (!$backupPath) {
-                return $this->asJson(['success' => false, 'error' => 'Failed to create backup']);
-            }
-
-            // Save optimized files — every `file['path']` is admin-supplied via
-            // POST, so each one must be confined to the icon set's folder and
-            // must be an .svg. Without this guard `file_put_contents` would
-            // honor a crafted `../../../something` and overwrite arbitrary
-            // files within the web server's permissions.
-            $savedCount = 0;
-            $normalizedFolderPath = FileHelper::normalizePath($folderPath);
-            foreach ($files as $file) {
-                if (!isset($file['path']) || !isset($file['content'])) {
-                    continue;
-                }
-
-                $resolvedPath = FileHelper::normalizePath($file['path']);
-                if (!str_starts_with($resolvedPath . DIRECTORY_SEPARATOR, $normalizedFolderPath . DIRECTORY_SEPARATOR)) {
-                    $this->logWarning('Rejected optimized SVG write: path escapes icon set folder', [
-                        'iconSetId' => $iconSetId,
-                        'requestedPath' => $file['path'],
-                        'folderPath' => $normalizedFolderPath,
-                    ]);
-                    continue;
-                }
-
-                if (strtolower(pathinfo($resolvedPath, PATHINFO_EXTENSION)) !== 'svg') {
-                    $this->logWarning('Rejected optimized SVG write: not a .svg path', [
-                        'iconSetId' => $iconSetId,
-                        'requestedPath' => $file['path'],
-                    ]);
-                    continue;
-                }
-
-                if (file_put_contents($resolvedPath, $file['content']) !== false) {
-                    $savedCount++;
-                }
-            }
-
-            return $this->asJson([
-                'success' => true,
-                'filesSaved' => $savedCount,
-                'backupPath' => $backupPath,
-            ]);
-        } catch (\Exception $e) {
-            $this->logError('Could not save optimized SVGs', ['error' => $e->getMessage()]);
-            return $this->asJson(['success' => false, 'error' => $e->getMessage()]);
-        }
-    }
-
-    /**
-     * Delete a backup
-     *
-     * @return Response
-     * @since 5.3.0
-     */
-    public function actionDeleteBackup(): Response
-    {
-        $this->requirePostRequest();
-
-        if (!$this->isOptimizationAllowed()) {
-            Craft::$app->getSession()->setError(
-                Craft::t('icon-manager', 'Backup deletion is only available in local/development environments.')
-            );
-            return $this->redirectToPostedUrl();
-        }
-
-        $backupPath = Craft::$app->getRequest()->getRequiredBodyParam('backupPath');
-
-        try {
-            if (IconManager::getInstance()->svgOptimizer->deleteBackup($backupPath)) {
-                Craft::$app->getSession()->setNotice(
-                    Craft::t('icon-manager', 'Backup deleted successfully.')
-                );
-            } else {
-                Craft::$app->getSession()->setError(
-                    Craft::t('icon-manager', 'Failed to delete backup.')
-                );
-            }
-        } catch (\Exception $e) {
-            Craft::$app->getSession()->setError(
-                Craft::t('icon-manager', 'Could not delete backup: {error}', ['error' => $e->getMessage()])
-            );
         }
 
         return $this->redirectToPostedUrl();

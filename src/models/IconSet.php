@@ -76,11 +76,6 @@ class IconSet extends Model
     private array $_icons = [];
 
     /**
-     * @var int|null Memoized optimization issue count (a full disk scan)
-     */
-    private ?int $_optimizationIssueCount = null;
-
-    /**
      * @inheritdoc
      */
     protected function defineRules(): array
@@ -289,44 +284,5 @@ class IconSet extends Model
         }
 
         return \lindemannrock\iconmanager\iconsets\WebFont::getFontFaceCss($this);
-    }
-
-    /**
-     * Get optimization issue count for SVG folder icon sets
-     * Includes all issues and warnings (including large files)
-     *
-     * @return int
-     * @since 5.10.0
-     */
-    public function getOptimizationIssueCount(): int
-    {
-        // Only applicable for SVG folder icon sets
-        if (!in_array($this->type, ['svg-folder', 'folder'])) {
-            return 0;
-        }
-
-        // scanIconSet() is a full disk scan; memoize so the sort pre-pass and the
-        // listing template don't scan the same set's folder twice per request.
-        if ($this->_optimizationIssueCount !== null) {
-            return $this->_optimizationIssueCount;
-        }
-
-        // Scan this icon set for issues
-        $scanResult = IconManager::getInstance()->svgOptimizer->scanIconSet($this);
-
-        // Sum up all issues including warnings
-        $totalIssues = 0;
-        if (isset($scanResult['issues'])) {
-            $totalIssues = ($scanResult['issues']['clipPaths'] ?? 0) +
-                          ($scanResult['issues']['masks'] ?? 0) +
-                          ($scanResult['issues']['filters'] ?? 0) +
-                          ($scanResult['issues']['comments'] ?? 0) +
-                          ($scanResult['issues']['inlineStyles'] ?? 0) +
-                          ($scanResult['issues']['largeFiles'] ?? 0);
-        }
-
-        $this->_optimizationIssueCount = $totalIssues;
-
-        return $totalIssues;
     }
 }

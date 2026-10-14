@@ -135,13 +135,8 @@ class SvgoService extends Component
     /**
      * Optimize an entire icon set using SVGO
      */
-    public function optimizeIconSet(IconSet $iconSet, ?string $customConfigPath = null, bool $createBackup = true): array
+    public function optimizeIconSet(IconSet $iconSet, ?string $customConfigPath = null): array
     {
-        // Check if optimization is enabled in settings
-        if (!IconManager::getInstance()->getSettings()->enableOptimization) {
-            throw new \Exception('SVG optimization is disabled in plugin settings.');
-        }
-
         if (!$this->isAvailable()) {
             throw new \Exception('SVGO is not available. Please install it first.');
         }
@@ -180,20 +175,6 @@ class SvgoService extends Component
         $optimized = 0;
         $skipped = 0;
         $errors = 0;
-
-        // Create backup before optimization if requested
-        $backupPath = null;
-        if ($createBackup && $total > 0) {
-            $svgOptimizer = IconManager::getInstance()->svgOptimizer;
-            $backupPath = $svgOptimizer->createBackupPublic($folderPath, $iconSet->name, $includeSubfolders);
-            if (!$backupPath) {
-                throw new \Exception('Failed to create backup');
-            }
-            $this->logInfo("Created backup before SVGO optimization", [
-                'backupPath' => $backupPath,
-                'includeSubfolders' => $includeSubfolders,
-            ]);
-        }
 
         $this->logInfo("Starting SVGO optimization for icon set", [
             'iconSetName' => $iconSet->name,
@@ -254,20 +235,11 @@ class SvgoService extends Component
             'errors' => $errors,
         ]);
 
-        // If no files were optimized, delete the backup (no changes made)
-        if ($optimized === 0 && $backupPath && is_dir($backupPath)) {
-            $svgOptimizer = IconManager::getInstance()->svgOptimizer;
-            $svgOptimizer->deleteBackup($backupPath);
-            $backupPath = null;
-            $this->logInfo("Deleted unnecessary backup (no files were optimized)");
-        }
-
         return [
             'total' => $total,
             'optimized' => $optimized,
             'skipped' => $skipped,
             'errors' => $errors,
-            'backupPath' => $backupPath,
         ];
     }
 

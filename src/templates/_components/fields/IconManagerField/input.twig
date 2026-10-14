@@ -171,6 +171,7 @@
             </div>
             
             <div class="icon-manager-picker-body">
+                <p class="icon-manager-empty icon-manager-search-empty hidden" role="status" aria-live="polite">{{ 'No icons match your search'|t('icon-manager') }}</p>
                 {% for iconSet in iconSets %}
                     <div id="icon-set-{{ iconSet.handle }}" 
                          class="icon-manager-grid {% if not loop.first %}hidden{% endif %}"

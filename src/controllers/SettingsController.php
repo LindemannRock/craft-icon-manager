@@ -83,24 +83,6 @@ class SettingsController extends Controller
     }
 
     /**
-     * SVG Optimization settings
-     *
-     * @return Response
-     * @since 1.10.0
-     */
-    public function actionSvgOptimization(): Response
-    {
-        $this->requirePermission('iconManager:manageSettings');
-
-        $settings = IconManager::$plugin->getSettings();
-
-        return $this->renderTemplate('icon-manager/settings/svg-optimization/index', [
-            'settings' => $settings,
-            'optimizationBackupPath' => $this->optimizationBackupPath(),
-        ]);
-    }
-
-    /**
      * Interface settings
      *
      * @return Response
@@ -167,14 +149,11 @@ class SettingsController extends Controller
         if ($result->hasErrors || !$settings->validate($attributesToValidate)) {
             Craft::$app->getSession()->setError(Craft::t('icon-manager', 'Could not save settings.'));
 
-            $template = $section === 'svg-optimization'
-                ? 'icon-manager/settings/svg-optimization/index'
-                : "icon-manager/settings/{$section}";
+            $template = "icon-manager/settings/{$section}";
 
             $variables = [
                 'settings' => $settings,
                 'resolvedIconSetsPath' => $section === 'general' ? $this->resolvedIconSetsPath($settings) : null,
-                'optimizationBackupPath' => $section === 'svg-optimization' ? $this->optimizationBackupPath() : null,
             ];
             if ($section === 'cache') {
                 $variables['cacheStorage'] = $this->cacheStorageTemplateVariables($settings);
@@ -214,7 +193,7 @@ class SettingsController extends Controller
      */
     private function _validSettingsSection(string $section): string
     {
-        $allowed = ['general', 'icon-types', 'svg-optimization', 'interface', 'cache'];
+        $allowed = ['general', 'icon-types', 'interface', 'cache'];
 
         return in_array($section, $allowed, true) ? $section : 'general';
     }
@@ -230,53 +209,6 @@ class SettingsController extends Controller
         return match ($section) {
             'general' => ['pluginName', 'iconSetsPath', 'logLevel'],
             'icon-types' => ['enabledIconTypes'],
-            'svg-optimization' => [
-                'enableOptimization',
-                'enableOptimizationBackup',
-                'backupVolumeUid',
-                'backupPath',
-                'scanClipPaths',
-                'scanMasks',
-                'scanFilters',
-                'scanComments',
-                'scanInlineStyles',
-                'scanLargeFiles',
-                'scanWidthHeight',
-                'scanWidthHeightWithViewBox',
-                'optimizeConvertColorsToHex',
-                'optimizeConvertCssClasses',
-                'optimizeConvertEmptyTags',
-                'optimizeConvertInlineStyles',
-                'optimizeFlattenGroups',
-                'optimizeMinifyCoordinates',
-                'optimizeMinifyTransformations',
-                'optimizeRemoveComments',
-                'optimizeRemoveDefaultAttributes',
-                'optimizeRemoveDeprecatedAttributes',
-                'optimizeRemoveDoctype',
-                'optimizeRemoveEnableBackground',
-                'optimizeRemoveEmptyAttributes',
-                'optimizeRemoveInkscapeFootprints',
-                'optimizeRemoveInvisibleCharacters',
-                'optimizeRemoveMetadata',
-                'optimizeRemoveWhitespace',
-                'optimizeRemoveUnusedNamespaces',
-                'optimizeRemoveUnusedMasks',
-                'optimizeRemoveWidthHeight',
-                'optimizeSortAttributes',
-                'optimizeFixAttributeNames',
-                'optimizeRemoveAriaAndRole',
-                'optimizeRemoveDataAttributes',
-                'optimizeRemoveDuplicateElements',
-                'optimizeRemoveEmptyGroups',
-                'optimizeRemoveEmptyTextElements',
-                'optimizeRemoveNonStandardAttributes',
-                'optimizeRemoveNonStandardTags',
-                'optimizeRemoveTitleAndDesc',
-                'optimizeRemoveUnsafeElements',
-                'optimizeScopeSvgStyles',
-                'optimizeAllowRiskyRules',
-            ],
             'interface' => [
                 'itemsPerPage',
                 'timeFormat',
@@ -301,11 +233,6 @@ class SettingsController extends Controller
         } catch (\Throwable) {
             return null;
         }
-    }
-
-    private function optimizationBackupPath(): string
-    {
-        return IconManager::getInstance()->getSettings()->getBackupLocationLabel();
     }
 
     /**

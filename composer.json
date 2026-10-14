@@ -39,7 +39,6 @@
 		"craftcms/cms": "^5.0.0",
 		"lindemannrock/craft-logging-library": "^5.0",
 		"lindemannrock/craft-plugin-base": "^5.0",
-		"mathiasreker/php-svg-optimizer": "^8.5",
 		"dompdf/php-font-lib": "^1.0"
 	},
 	"require-dev": {
@@ -70,7 +69,16 @@
 		],
 		"install-hooks": "git config core.hooksPath .githooks 2>/dev/null || true",
 		"post-install-cmd": "@install-hooks",
-		"post-update-cmd": "@install-hooks"
+		"post-update-cmd": "@install-hooks",
+		"check-platform": "bash scripts/check-composer-environment platform",
+		"audit-dependencies": "bash scripts/check-composer-environment audit",
+		"test:js": "node --test tests/js/*.test.cjs",
+		"quality-gate": [
+			"@check-platform",
+			"@audit-dependencies",
+			"@ci:full",
+			"@test:js"
+		]
 	},
 	"config": {
 		"allow-plugins": {

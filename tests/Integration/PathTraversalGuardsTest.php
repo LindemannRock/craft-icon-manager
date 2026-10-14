@@ -12,7 +12,6 @@ namespace lindemannrock\iconmanager\tests\Integration;
 
 use Craft;
 use craft\helpers\Db;
-use craft\helpers\FileHelper;
 use craft\helpers\StringHelper;
 use lindemannrock\iconmanager\IconManager;
 use lindemannrock\iconmanager\models\Icon;
@@ -21,14 +20,7 @@ use lindemannrock\iconmanager\tests\TestCase;
 use lindemannrock\iconmanager\variables\IconManagerVariable;
 
 /**
- * Pins the path-traversal guards added to the optimizer and the icon scanner.
- *
- * The threat actor here is an admin with `iconManager:editIconSets` or
- * `iconManager:manageOptimization` who supplies a crafted icon-set `folder`
- * setting or a crafted `backupPath` POST body. Pre-fix, the scan/restore/
- * delete paths honored `../` and could escape into the rest of the
- * filesystem; the guards reject anything that resolves outside the expected
- * base.
+ * Covers icon scanner containment and safe sprite rendering.
  */
 final class PathTraversalGuardsTest extends TestCase
 {
@@ -57,40 +49,6 @@ final class PathTraversalGuardsTest extends TestCase
         );
     }
 
-    public function testOptimizerScanIconSetReturnsEmptyWhenFolderEscapesIconsBase(): void
-    {
-        $this->seedTempIconRoot();
-
-        [, $iconSet] = $this->seedIconSet('svg-folder', 0, [
-            'folder' => '../escape-target',
-            'includeSubfolders' => true,
-        ]);
-
-        $result = IconManager::getInstance()->svgOptimizer->scanIconSet($iconSet);
-
-        $this->assertSame(0, $result['totalIcons']);
-        $this->assertSame([], $result['icons']);
-    }
-
-    public function testRestoreFromBackupRejectsPathOutsideBackupRoot(): void
-    {
-        // Source directory outside runtime/icon-manager/backups — typical
-        // attacker input would be a system path like /etc, but a temp dir
-        // we control is enough to prove the guard fires.
-        $maliciousSource = $this->createTrackedTempDirectory(self::MARKER_PREFIX . 'restore-src-');
-        file_put_contents($maliciousSource . '/dummy.svg', '<svg></svg>');
-
-        $target = $this->createTrackedTempDirectory(self::MARKER_PREFIX . 'restore-target-');
-        file_put_contents($target . '/keep-me.txt', 'untouched');
-
-        $result = IconManager::getInstance()->svgOptimizer->restoreFromBackup($maliciousSource, $target);
-
-        $this->assertFalse($result, 'restoreFromBackup must reject sources outside the backup root.');
-        $this->assertFileExists(
-            $target . '/keep-me.txt',
-            'Target must not be wiped — the guard must fire before deleteDirectory().'
-        );
-    }
 
     public function testInjectSpriteRejectsSpriteFileTraversal(): void
     {
@@ -176,7 +134,7 @@ final class PathTraversalGuardsTest extends TestCase
         $icon->name = 'evil-symbol';
         $icon->value = 'evil-symbol';
 
-        $registered = $this->captureRegisteredHtml(function () use ($icon) {
+        $registered = $this->captureRegisteredHtml(function() use ($icon) {
             $method = new \ReflectionMethod($icon, '_registerSprite');
             $method->setAccessible(true);
             $method->invoke($icon);
@@ -226,7 +184,7 @@ final class PathTraversalGuardsTest extends TestCase
         $icon->name = 'render-sprite-icon';
         $icon->value = 'render-sprite-icon';
 
-        $registered = $this->captureRegisteredHtml(function () use ($icon) {
+        $registered = $this->captureRegisteredHtml(function() use ($icon) {
             $method = new \ReflectionMethod($icon, '_registerSprite');
             $method->setAccessible(true);
             $method->invoke($icon);
@@ -243,20 +201,7 @@ final class PathTraversalGuardsTest extends TestCase
         $this->assertStringContainsStringIgnoringCase('<path', $registered);
     }
 
-    public function testDeleteBackupRejectsPathOutsideBackupRoot(): void
-    {
-        $maliciousTarget = $this->createTrackedTempDirectory(self::MARKER_PREFIX . 'delete-target-');
-        file_put_contents($maliciousTarget . '/keep-me.txt', 'untouched');
 
-        $result = IconManager::getInstance()->svgOptimizer->deleteBackup($maliciousTarget);
-
-        $this->assertFalse($result, 'deleteBackup must reject paths outside the backup root.');
-        $this->assertDirectoryExists(
-            $maliciousTarget,
-            'Target directory must survive — the guard must fire before deleteDirectory().'
-        );
-        $this->assertFileExists($maliciousTarget . '/keep-me.txt');
-    }
 
     /**
      * Run a callable that may call `View::registerHtml(...)` and return the
@@ -270,14 +215,15 @@ final class PathTraversalGuardsTest extends TestCase
         $prop = new \ReflectionProperty($view, '_html');
         $prop->setAccessible(true);
 
-        $before = $prop->getValue($view)[\yii\web\View::POS_BEGIN] ?? [];
-
-        $fn();
-
-        $after = $prop->getValue($view)[\yii\web\View::POS_BEGIN] ?? [];
-        $newEntries = array_diff_key($after, $before);
-
-        return implode('', $newEntries);
+        $original = $prop->getValue($view);
+        $before = $original[\yii\web\View::POS_BEGIN] ?? [];
+        try {
+            $fn();
+            $after = $prop->getValue($view)[\yii\web\View::POS_BEGIN] ?? [];
+            return implode('', array_diff_key($after, $before));
+        } finally {
+            $prop->setValue($view, $original);
+        }
     }
 
     /**
@@ -306,6 +252,7 @@ final class PathTraversalGuardsTest extends TestCase
             ])
             ->execute();
         $setId = (int) Craft::$app->getDb()->getLastInsertID('{{%iconmanager_iconsets}}_id_seq');
+        $this->trackSeededSetId($setId);
 
         for ($i = 0; $i < $iconCount; $i++) {
             Craft::$app->getDb()->createCommand()
@@ -328,7 +275,6 @@ final class PathTraversalGuardsTest extends TestCase
         $iconSet = IconManager::getInstance()->iconSets->getIconSetById($setId);
         $this->assertNotNull($iconSet);
 
-        $this->trackSeededSetId($setId);
 
         return [$setId, $iconSet];
     }

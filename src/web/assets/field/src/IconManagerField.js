@@ -127,6 +127,10 @@
                     e.stopPropagation();
                 });
                 
+                $searchInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') e.preventDefault();
+                });
+
                 // Clear search on Escape
                 $searchInput.addEventListener('keyup', function(e) {
                     if (e.key === 'Escape') {
@@ -222,8 +226,8 @@
                 }
             }
 
-            this.loadIcons();
-            this.updateIconCounts();
+            var $searchInput = this.$picker.querySelector('.icon-manager-search-input');
+            this.filterIcons($searchInput ? $searchInput.value : '');
         },
 
         fetchIconsForField: function() {
@@ -299,159 +303,72 @@
             }
         },
         
+        normalizeSearchQuery: function(searchQuery) {
+            return String(searchQuery || '').trim().toLowerCase();
+        },
+
+        iconMatchesSearch: function(icon, query) {
+            if (!query) return true;
+            var terms = [icon.name, icon.label].concat(Array.isArray(icon.keywords) ? icon.keywords : []);
+            return terms.some(function(term) {
+                return typeof term === 'string' && term.toLowerCase().includes(query);
+            });
+        },
+
         loadIcons: function(searchQuery) {
             var self = this;
-            
-            // Get all grid containers
+            var query = this.normalizeSearchQuery(searchQuery);
+            var totalMatches = 0;
             var $grids = this.$picker.querySelectorAll('.icon-manager-grid');
-            
-            // If searching, show all non-empty grids to display results from all sets
-            if (searchQuery) {
-                $grids.forEach(function($grid) {
-                    var iconSetHandle = $grid.dataset.iconSet;
-                    var hasAnyIconsInSet = self.icons.some(function(icon) {
-                        return icon.iconSetHandle === iconSetHandle;
-                    });
-                    
-                    if (hasAnyIconsInSet) {
-                        $grid.classList.remove('hidden');
-                    }
-                });
-            }
-            
+
             $grids.forEach(function($grid) {
                 var $gridInner = $grid.querySelector('.icon-manager-grid-inner');
                 if (!$gridInner) return;
-                
                 var iconSetHandle = $grid.dataset.iconSet;
-                
-                // Check if this icon set has any icons at all
-                var hasAnyIconsInSet = self.icons.some(function(icon) {
-                    return icon.iconSetHandle === iconSetHandle;
-                });
-                
-                // If no icons in this set at all, hide it completely
-                if (!hasAnyIconsInSet) {
-                    $grid.style.display = 'none';
-                    return;
-                }
-                
-                // Clear existing icons
-                $gridInner.innerHTML = '';
-                
-                var iconsToShow = self.icons.filter(function(icon) {
-                    // Filter by icon set
-                    if (icon.iconSetHandle !== iconSetHandle) return false;
-                    
-                    // Filter by search query
-                    if (searchQuery) {
-                        var query = searchQuery.toLowerCase();
-                        var matchesName = icon.name.toLowerCase().includes(query);
-                        var matchesLabel = icon.label && icon.label.toLowerCase().includes(query);
-                        var matchesKeywords = icon.keywords && Array.isArray(icon.keywords) && icon.keywords.some(function(keyword) {
-                            return keyword && keyword.toLowerCase && keyword.toLowerCase().includes(query);
-                        });
-                        
-                        return matchesName || matchesLabel || matchesKeywords;
-                    }
-                    
-                    return true;
-                });
-                
-                // Virtual scrolling: Only render initial batch of icons
-                // Store all icons for this grid
-                $grid.dataset.iconsToShow = JSON.stringify(iconsToShow);
 
-                // Reset virtual scroll counter for this grid
+                // A new query owns a new batch lifecycle, even with fewer than 50 results.
+                if (self.virtualScrollObservers[iconSetHandle]) {
+                    self.virtualScrollObservers[iconSetHandle].disconnect();
+                    delete self.virtualScrollObservers[iconSetHandle];
+                }
+                $gridInner.innerHTML = '';
+                var iconsToShow = self.icons.filter(function(icon) {
+                    return icon.iconSetHandle === iconSetHandle && self.iconMatchesSearch(icon, query);
+                });
+                totalMatches += iconsToShow.length;
                 self.virtualScrollRenderedIcons[iconSetHandle] = 0;
 
-                // Render initial batch
+                // Search shows every matching set; clearing restores the chosen tab below.
+                if (query) $grid.classList.remove('hidden');
+                $grid.style.display = iconsToShow.length ? '' : 'none';
                 self.renderIconBatch($gridInner, iconsToShow, iconSetHandle, self.virtualScrollBatchSize);
-
-                // Setup intersection observer for infinite scroll if there are more icons
                 if (iconsToShow.length > self.virtualScrollBatchSize) {
                     self.setupVirtualScrollObserver($gridInner, iconsToShow, iconSetHandle);
                 }
-                
-                // Show/hide empty state
-                if (iconsToShow.length === 0) {
-                    if (searchQuery) {
-                        // Hide the entire grid if no results when searching
-                        $grid.style.display = 'none';
-                    } else {
-                        // Check if this is an empty icon set (no icons at all for this set)
-                        var hasAnyIconsInSet = self.icons.some(function(icon) {
-                            return icon.iconSetHandle === iconSetHandle;
-                        });
-                        
-                        if (!hasAnyIconsInSet) {
-                            // Don't show the tab at all if there are no icons
-                            $grid.style.display = 'none';
-                            // Also hide the tab
-                            var $tab = self.$picker.querySelector('.tab[data-icon-set="' + iconSetHandle + '"]');
-                            if ($tab && $tab.parentNode) {
-                                $tab.parentNode.style.display = 'none';
-                            }
-                        } else {
-                            $gridInner.innerHTML = '<div class="icon-manager-empty">' + Craft.t('icon-manager', 'No icons found') + '</div>';
-                        }
-                    }
-                } else {
-                    // Show the grid if it has results
-                    $grid.style.display = '';
-                }
             });
-            
-            // If searching and no results in any set, show a message
-            if (searchQuery) {
-                var hasAnyResults = false;
-                var firstNonEmptyGrid = null;
-                
-                $grids.forEach(function($grid) {
-                    var iconSetHandle = $grid.dataset.iconSet;
-                    var hasIconsInSet = self.icons.some(function(icon) {
-                        return icon.iconSetHandle === iconSetHandle;
-                    });
-                    
-                    if (hasIconsInSet && $grid.style.display !== 'none') {
-                        hasAnyResults = true;
-                        if (!firstNonEmptyGrid) {
-                            firstNonEmptyGrid = $grid;
-                        }
-                    }
-                });
-                
-                if (!hasAnyResults && firstNonEmptyGrid) {
-                    // Show no results message only in a grid that has icons
-                    firstNonEmptyGrid.style.display = '';
-                    var $gridInner = firstNonEmptyGrid.querySelector('.icon-manager-grid-inner');
-                    $gridInner.innerHTML = '<div class="icon-manager-empty">' + Craft.t('icon-manager', 'No icons match your search') + '</div>';
-                }
-            }
+
+            var $empty = this.$picker.querySelector('.icon-manager-search-empty');
+            if ($empty) $empty.classList.toggle('hidden', !query || totalMatches > 0);
         },
-        
+
         filterIcons: function(searchQuery) {
-            // Update searching state
-            if (searchQuery) {
-                this.$picker.classList.add('searching');
-            } else {
-                this.$picker.classList.remove('searching');
-                // Restore tab view when clearing search
-                var currentTab = this.$picker.querySelector('.tab.sel');
-                var $tabSelect = this.$picker.querySelector('.icon-manager-tab-select');
-                
-                if (currentTab) {
-                    this.switchTab(currentTab.dataset.iconSet);
-                } else if ($tabSelect) {
-                    // If using dropdown, switch to currently selected option
-                    this.switchTab($tabSelect.value);
-                }
+            var query = this.normalizeSearchQuery(searchQuery);
+            var wasSearching = this.$picker.classList.contains('searching');
+            var currentTab = this.$picker.querySelector('.tab.sel');
+            var $tabSelect = this.$picker.querySelector('.icon-manager-tab-select');
+            if (query && !wasSearching) {
+                this.searchRestoreSet = currentTab ? currentTab.dataset.iconSet :
+                    ($tabSelect ? $tabSelect.value : this.findFirstNonEmptyIconSet());
             }
-            
-            this.loadIcons(searchQuery);
-            this.updateIconCounts(searchQuery);
+            this.$picker.classList.toggle('searching', !!query);
+            this.loadIcons(query);
+            this.updateIconCounts(query);
+            if (!query && wasSearching) {
+                this.switchTab(this.searchRestoreSet || this.findFirstNonEmptyIconSet());
+                this.searchRestoreSet = null;
+            }
         },
-        
+
         switchTab: function(iconSetHandle) {
             // Update tab states (if tabs are present)
             var $tabs = this.$picker.querySelectorAll('.tab');
@@ -833,64 +750,24 @@
         
         updateIconCounts: function(searchQuery) {
             var self = this;
+            var query = this.normalizeSearchQuery(searchQuery);
             var counts = {};
-            
-            // Count icons per set
             this.icons.forEach(function(icon) {
-                if (!counts[icon.iconSetHandle]) {
-                    counts[icon.iconSetHandle] = 0;
-                }
-                
-                // Apply search filter
-                if (searchQuery) {
-                    var query = searchQuery.toLowerCase();
-                    var matchesName = icon.name.toLowerCase().includes(query);
-                    var matchesLabel = icon.label && icon.label.toLowerCase().includes(query);
-                    var matchesKeywords = icon.keywords && Array.isArray(icon.keywords) && icon.keywords.some(function(keyword) {
-                        return keyword && keyword.toLowerCase && keyword.toLowerCase().includes(query);
-                    });
-                    
-                    if (matchesName || matchesLabel || matchesKeywords) {
-                        counts[icon.iconSetHandle]++;
-                    }
-                } else {
-                    counts[icon.iconSetHandle]++;
-                }
-            });
-            
-            // Update count displays for tabs with number formatting
-            var $counts = this.$picker.querySelectorAll('.icon-count');
-            $counts.forEach(function($count) {
-                var iconSet = $count.dataset.iconSet;
-                var count = counts[iconSet] || 0;
-                $count.textContent = '(' + count.toLocaleString() + ')';
+                if (!counts[icon.iconSetHandle]) counts[icon.iconSetHandle] = 0;
+                if (self.iconMatchesSearch(icon, query)) counts[icon.iconSetHandle]++;
             });
 
-            // Update dropdown count if present with number formatting
+            this.$picker.querySelectorAll('.icon-count').forEach(function($count) {
+                var count = counts[$count.dataset.iconSet] || 0;
+                $count.textContent = '(' + count.toLocaleString() + ')';
+            });
             var $dropdownCount = this.$picker.querySelector('.icon-count-dropdown');
             if ($dropdownCount) {
-                var currentSet = $dropdownCount.dataset.iconSet;
-                var count = counts[currentSet] || 0;
-                $dropdownCount.textContent = '(' + count.toLocaleString() + ' icons)';
-            }
-            
-            // If searching and current tab has no results, switch to first tab with results
-            if (searchQuery) {
-                var currentTab = this.$picker.querySelector('.tab.sel');
-                var currentSet = currentTab ? currentTab.dataset.iconSet : null;
-                
-                if (currentSet && counts[currentSet] === 0) {
-                    // Find first tab with results
-                    for (var setHandle in counts) {
-                        if (counts[setHandle] > 0) {
-                            this.switchTab(setHandle);
-                            break;
-                        }
-                    }
-                }
+                var count = counts[$dropdownCount.dataset.iconSet] || 0;
+                $dropdownCount.textContent = '(' + count.toLocaleString() + ')';
             }
         },
-        
+
         updateDropdownCount: function(iconSetHandle) {
             var $dropdownCount = this.$picker.querySelector('.icon-count-dropdown');
             if ($dropdownCount) {
@@ -902,7 +779,7 @@
                         count++;
                     }
                 });
-                $dropdownCount.textContent = '(' + count + ' icons)';
+                $dropdownCount.textContent = '(' + count.toLocaleString() + ')';
             }
         },
         

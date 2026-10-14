@@ -213,6 +213,9 @@ final class IconManagerFieldAssetDeliveryTest extends TestCase
             self::assertTrue(isset($gitArchive[$path]), "Git archive is missing {$path}");
             self::assertTrue(isset($composerArchive[$path]), "Composer archive is missing {$path}");
         }
+        foreach (['tests', 'scripts', '.internal', '.github', '.githooks', 'node_modules', 'vendor', 'package.json', 'package-lock.json', 'phpstan.neon', 'ecs.php', 'phpunit.xml.dist', 'src/web/assets/field/src', 'src/web/assets/field/node_modules'] as $path) {
+            self::assertFalse(isset($composerArchive[$path]), "Customer archive contains development path {$path}");
+        }
     }
 
     /**
@@ -234,6 +237,12 @@ final class IconManagerFieldAssetDeliveryTest extends TestCase
         );
 
         self::assertIsResource($process);
+        register_shutdown_function(static function() use ($process): void {
+            if (is_resource($process)) {
+                proc_terminate($process);
+                proc_close($process);
+            }
+        });
         fclose($pipes[0]);
         $output = stream_get_contents($pipes[1]);
         $error = stream_get_contents($pipes[2]);

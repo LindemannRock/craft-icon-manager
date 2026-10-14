@@ -262,6 +262,18 @@ final class IconCacheStorageSelectionTest extends TestCase
         ]);
         Craft::$app->set('cache', $cache);
         $service = new IconCacheService();
+        $cleaned = false;
+        $cleanup = static function() use ($cache, &$cleaned): void {
+            if ($cleaned) {
+                return;
+            }
+            foreach (array_keys($cache->logicalKeys) as $key) {
+                $cache->delete($key);
+            }
+            $cache->redis->close();
+            $cleaned = true;
+        };
+        register_shutdown_function($cleanup);
 
         try {
             self::assertTrue($service->writeMaterialDefinitions('icons', []));
@@ -279,10 +291,7 @@ final class IconCacheStorageSelectionTest extends TestCase
             self::assertContainsOnlyInstancesOf(Icon::class, $collection->value);
             self::assertNotEmpty($cache->logicalKeys);
         } finally {
-            foreach (array_keys($cache->logicalKeys) as $key) {
-                $cache->delete($key);
-            }
-            $cache->redis->close();
+            $cleanup();
         }
     }
 

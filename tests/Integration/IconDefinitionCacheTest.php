@@ -11,9 +11,9 @@ declare(strict_types=1);
 namespace lindemannrock\iconmanager\tests\Integration;
 
 use Craft;
+use lindemannrock\iconmanager\IconManager;
 use lindemannrock\iconmanager\iconsets\FontAwesome;
 use lindemannrock\iconmanager\iconsets\MaterialIcons;
-use lindemannrock\iconmanager\IconManager;
 use lindemannrock\iconmanager\models\Icon;
 use lindemannrock\iconmanager\models\IconSet;
 use lindemannrock\iconmanager\services\IconCacheService;

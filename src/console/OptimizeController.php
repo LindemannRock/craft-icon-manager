@@ -14,11 +14,10 @@ use craft\helpers\Console;
 use craft\helpers\FileHelper;
 use lindemannrock\iconmanager\IconManager;
 use lindemannrock\iconmanager\services\SvgoService;
-use MathiasReker\PhpSvgOptimizer\Service\Facade\SvgOptimizerFacade;
 use yii\console\ExitCode;
 
 /**
- * Optimize SVG icons using various optimization engines
+ * Optimize SVG icons with explicitly selected SVGO
  *
  * @since 1.10.0
  */
@@ -30,29 +29,14 @@ class OptimizeController extends Controller
     public $path = '';
 
     /**
-     * @var bool Include risky rules in verification runs
-     */
-    public $includeRisky = true;
-
-    /**
      * @var bool Keep optimized verification outputs in runtime storage
      */
     public $keepOutputs = false;
 
     /**
-     * @var array<int, string>
+     * @var string The optimization engine to use (explicitly set to svgo)
      */
-    private const RISKY_RULES = [
-        'removeDataAttributes',
-        'removeEnableBackgroundAttribute',
-        'removeWidthHeightAttributes',
-        'scopeSvgStyles',
-    ];
-
-    /**
-     * @var string The optimization engine to use (php or svgo)
-     */
-    public $engine = 'php';
+    public $engine = '';
 
     /**
      * @var int The icon set ID to optimize
@@ -70,11 +54,6 @@ class OptimizeController extends Controller
     public $dryRun = false;
 
     /**
-     * @var bool Skip backup creation
-     */
-    public $noBackup = false;
-
-    /**
      * @inheritdoc
      */
     public function options($actionID): array
@@ -84,17 +63,15 @@ class OptimizeController extends Controller
         $options[] = 'set';
         $options[] = 'config';
         $options[] = 'dryRun';
-        $options[] = 'noBackup';
         $options[] = 'path';
-        $options[] = 'includeRisky';
         $options[] = 'keepOutputs';
         return $options;
     }
 
     /**
-     * Verify installed optimizer rules against one SVG file or a directory of SVG files.
+     * Verify SVGO output against one SVG file or a directory of SVG files.
      *
-     * This does not prove visual equivalence, but it does prove that each rule can run,
+     * This does not prove visual equivalence, but checks that SVGO can run,
      * produce parseable SVG output, and avoid obvious structural breakage.
      *
      * @return int
@@ -104,7 +81,7 @@ class OptimizeController extends Controller
     {
         if ($this->path === '') {
             $this->stderr("Error: Provide a file or directory path.\n", Console::FG_RED);
-            $this->stdout("Example: ./craft icon-manager/optimize/verify --path=/absolute/path/to/svgs\n");
+            $this->stdout("Example: ./craft icon-manager/optimize/verify --engine=svgo --path=/absolute/path/to/svgs\n");
             return ExitCode::USAGE;
         }
 
@@ -116,157 +93,12 @@ class OptimizeController extends Controller
             return ExitCode::DATAERR;
         }
 
-        if ($this->engine === 'svgo') {
-            return $this->verifySvgoFiles($resolvedPath, $svgFiles);
-        }
-
-        if ($this->engine !== 'php') {
-            $this->stderr("Error: Unknown engine '{$this->engine}'\n", Console::FG_RED);
-            $this->stdout("Available engines: php, svgo\n");
+        if ($this->engine !== 'svgo') {
+            $this->stderr("Select SVGO explicitly with --engine=svgo. The PHP optimizer is no longer available.\n", Console::FG_RED);
             return ExitCode::USAGE;
         }
 
-        return $this->verifyPhpRules($resolvedPath, $svgFiles);
-    }
-
-    /**
-     * Run the full PHP optimizer rule surface against the provided SVG files.
-     *
-     * @param string $resolvedPath
-     * @param array<int, string> $svgFiles
-     * @return int
-     */
-    private function verifyPhpRules(string $resolvedPath, array $svgFiles): int
-    {
-        $supportedRules = $this->getSupportedRuleNames();
-        $safeRules = array_values(array_diff($supportedRules, self::RISKY_RULES));
-        $rulesToVerify = $this->includeRisky ? $supportedRules : $safeRules;
-
-        $this->stdout("\n");
-        $this->stdout("Icon Manager - PHP Optimizer Verification\n", Console::FG_CYAN);
-        $this->stdout("========================================\n\n");
-        $this->stdout("Path:         ", Console::FG_YELLOW);
-        $this->stdout($resolvedPath . "\n");
-        $this->stdout("SVG files:    ", Console::FG_YELLOW);
-        $this->stdout(count($svgFiles) . "\n");
-        $this->stdout("Rules tested: ", Console::FG_YELLOW);
-        $this->stdout(count($rulesToVerify) . "\n");
-        $this->stdout("Risky rules:  ", Console::FG_YELLOW);
-        $this->stdout($this->includeRisky ? "included\n" : "skipped\n");
-        $this->stdout("\n");
-
-        $summary = [
-            'files' => count($svgFiles),
-            'ruleRuns' => 0,
-            'comboRuns' => 0,
-            'changedRuns' => 0,
-            'failures' => [],
-        ];
-
-        foreach ($svgFiles as $filePath) {
-            $content = file_get_contents($filePath);
-            if ($content === false) {
-                $summary['failures'][] = [
-                    'file' => $filePath,
-                    'rule' => 'read',
-                    'message' => 'Could not read file contents',
-                ];
-                continue;
-            }
-
-            $relativeLabel = $this->getRelativeDisplayPath($resolvedPath, $filePath);
-            $this->stdout("Verifying {$relativeLabel}\n", Console::FG_YELLOW);
-
-            foreach ($rulesToVerify as $ruleName) {
-                $summary['ruleRuns']++;
-                $result = $this->verifyRulesForContent($content, [$ruleName => true], in_array($ruleName, self::RISKY_RULES, true));
-
-                if (!$result['success']) {
-                    $summary['failures'][] = [
-                        'file' => $filePath,
-                        'rule' => $ruleName,
-                        'message' => $result['message'],
-                    ];
-                    $this->stdout("  [FAIL] {$ruleName}: {$result['message']}\n", Console::FG_RED);
-                    continue;
-                }
-
-                if ($result['changed']) {
-                    $summary['changedRuns']++;
-                }
-
-                if ($this->keepOutputs) {
-                    $this->persistVerificationOutput($filePath, $ruleName, $result['content']);
-                }
-            }
-
-            $summary['comboRuns']++;
-            $safeCombo = $this->verifyRulesForContent($content, array_fill_keys($safeRules, true), false);
-            if (!$safeCombo['success']) {
-                $summary['failures'][] = [
-                    'file' => $filePath,
-                    'rule' => 'all-safe-rules',
-                    'message' => $safeCombo['message'],
-                ];
-                $this->stdout("  [FAIL] all-safe-rules: {$safeCombo['message']}\n", Console::FG_RED);
-            } elseif ($safeCombo['changed']) {
-                $summary['changedRuns']++;
-            }
-
-            if ($this->keepOutputs && $safeCombo['success']) {
-                $this->persistVerificationOutput($filePath, 'all-safe-rules', $safeCombo['content']);
-            }
-
-            if ($this->includeRisky) {
-                $summary['comboRuns']++;
-                $allRules = array_fill_keys($supportedRules, true);
-                $allCombo = $this->verifyRulesForContent($content, $allRules, true);
-
-                if (!$allCombo['success']) {
-                    $summary['failures'][] = [
-                        'file' => $filePath,
-                        'rule' => 'all-rules',
-                        'message' => $allCombo['message'],
-                    ];
-                    $this->stdout("  [FAIL] all-rules: {$allCombo['message']}\n", Console::FG_RED);
-                } elseif ($allCombo['changed']) {
-                    $summary['changedRuns']++;
-                }
-
-                if ($this->keepOutputs && $allCombo['success']) {
-                    $this->persistVerificationOutput($filePath, 'all-rules', $allCombo['content']);
-                }
-            }
-        }
-
-        $this->stdout("\nSummary\n", Console::FG_CYAN);
-        $this->stdout("-------\n");
-        $this->stdout("Files checked:      {$summary['files']}\n");
-        $this->stdout("Individual rules:   {$summary['ruleRuns']}\n");
-        $this->stdout("Rule combinations:  {$summary['comboRuns']}\n");
-        $this->stdout("Changed outputs:    {$summary['changedRuns']}\n");
-        $this->stdout("Failures:           " . count($summary['failures']) . "\n");
-
-        if ($this->keepOutputs) {
-            $this->stdout("Saved outputs:      " . Craft::$app->getRuntimePath() . "/icon-manager/verify\n");
-        }
-
-        if ($summary['failures'] !== []) {
-            $this->stdout("\nFailures\n", Console::FG_RED);
-            $this->stdout("--------\n");
-
-            foreach ($summary['failures'] as $failure) {
-                $this->stdout($failure['file'] . " :: " . $failure['rule'] . " :: " . $failure['message'] . "\n", Console::FG_RED);
-            }
-
-            $this->stdout("\n");
-            return ExitCode::UNSPECIFIED_ERROR;
-        }
-
-        $this->stdout("\nAll requested rule checks completed without parser or optimizer failures.\n", Console::FG_GREEN);
-        $this->stdout("This verifies structural validity, not visual equivalence. Spot-check representative icons before release.\n\n", Console::FG_YELLOW);
-
-        return ExitCode::OK;
+        return $this->verifySvgoFiles($resolvedPath, $svgFiles);
     }
 
     /**
@@ -374,23 +206,22 @@ class OptimizeController extends Controller
      */
     public function actionIndex(): int
     {
-        // Check if optimization is enabled
-        if (!IconManager::getInstance()->getSettings()->enableOptimization) {
-            $this->stdout("\n");
-            $this->stderr("✗ SVG Optimization is disabled\n\n", Console::FG_RED);
-            $this->stdout("To enable optimization:\n\n");
-            $this->stdout("1. Via Settings:\n");
-            $this->stdout("   Go to Icon Manager → Settings → SVG Optimization\n");
-            $this->stdout("   Enable 'Enable Optimization'\n\n");
-            $this->stdout("2. Via Config File:\n");
-            $this->stdout("   Edit config/icon-manager.php and set:\n");
-            $this->stdout("   'enableOptimization' => true\n\n", Console::FG_GREEN);
-            return ExitCode::CONFIG;
+        if ($this->engine !== '' && $this->engine !== 'svgo') {
+            $this->stderr("Only explicit --engine=svgo is supported. The PHP optimizer is no longer available.\n", Console::FG_RED);
+            return ExitCode::USAGE;
         }
 
-        // Interactive mode if no --set provided
         if (!$this->set) {
+            if (!$this->interactive) {
+                $this->stderr("Provide --set=<id> --engine=svgo for non-interactive optimization.\n", Console::FG_RED);
+                return ExitCode::USAGE;
+            }
             return $this->interactiveMode();
+        }
+
+        if ($this->engine !== 'svgo') {
+            $this->stderr("Select SVGO explicitly with --engine=svgo. SVG source files will be rewritten in place.\n", Console::FG_RED);
+            return ExitCode::USAGE;
         }
 
         // Get icon set
@@ -422,16 +253,7 @@ class OptimizeController extends Controller
 
         $this->stdout("\n");
 
-        // Handle based on engine
-        if ($this->engine === 'svgo') {
-            return $this->optimizeWithSvgo($iconSet);
-        } elseif ($this->engine === 'php') {
-            return $this->optimizeWithPhp($iconSet);
-        } else {
-            $this->stderr("Error: Unknown engine '{$this->engine}'\n", Console::FG_RED);
-            $this->stdout("Available engines: php, svgo\n");
-            return ExitCode::USAGE;
-        }
+        return $this->optimizeWithSvgo($iconSet);
     }
 
     /**
@@ -485,46 +307,16 @@ class OptimizeController extends Controller
         $this->stdout("Selected: ", Console::FG_YELLOW);
         $this->stdout("{$selectedSet->name}\n\n");
 
-        // Check SVGO availability
         $svgoService = new SvgoService();
-        $svgoAvailable = $svgoService->isAvailable();
-
-        // Show engine options
-        $this->stdout("Available Engines:\n\n", Console::FG_YELLOW);
-        $this->stdout("  [1] ", Console::FG_GREY);
-        $this->stdout("PHP Optimizer", Console::FG_GREEN);
-        $this->stdout(" (Default, always available)\n");
-
-        if ($svgoAvailable) {
-            $this->stdout("  [2] ", Console::FG_GREY);
-            $this->stdout("SVGO", Console::FG_GREEN);
-            $this->stdout(" (Advanced, Node.js)\n");
-        } else {
-            $this->stdout("  [2] ", Console::FG_GREY);
-            $this->stdout("SVGO", Console::FG_RED);
-            $this->stdout(" (Not installed)\n");
+        if (!$svgoService->isAvailable()) {
+            $this->stderr("SVGO is not available. Run icon-manager/optimize/check for installation guidance.\n", Console::FG_RED);
+            return ExitCode::UNAVAILABLE;
         }
 
-        $this->stdout("\n");
-
-        // Prompt for engine
-        $engineChoice = $this->prompt("Select optimization engine [1-2]:", [
-            'required' => true,
-            'default' => '1',
-            'validator' => function($input) use ($svgoAvailable) {
-                if (!in_array($input, ['1', '2'])) {
-                    return 'Invalid choice';
-                }
-                if ($input === '2' && !$svgoAvailable) {
-                    return 'SVGO is not installed. Choose [1] for PHP optimizer.';
-                }
-                return true;
-            },
-        ]);
-
-        $this->engine = $engineChoice === '2' ? 'svgo' : 'php';
-
-        $this->stdout("\n");
+        if (!$this->confirm("Use SVGO for this icon set? SVGO rewrites source SVG files in place.", false)) {
+            return ExitCode::OK;
+        }
+        $this->engine = 'svgo';
 
         // If SVGO selected, ask about configuration
         if ($this->engine === 'svgo' && !$this->config) {
@@ -571,29 +363,6 @@ class OptimizeController extends Controller
 
                 $this->stdout("\n");
             }
-        }
-
-        // Ask about backup (unless --noBackup flag is set or dry run)
-        if (!$this->noBackup && !$this->dryRun) {
-            $backupInput = $this->prompt("Create backup before optimization? (yes|no) [yes]:", [
-                'default' => 'yes',
-                'validator' => function($input) {
-                    $input = strtolower(trim($input));
-                    // Accept: yes, y, 1, no, n, 0
-                    if (in_array($input, ['yes', 'y', '1', 'no', 'n', '0', ''])) {
-                        return true;
-                    }
-                    return 'Please enter yes, y, 1, no, n, or 0';
-                },
-            ]);
-
-            $input = strtolower(trim($backupInput));
-            $createBackup = in_array($input, ['yes', 'y', '1', '']);
-
-            if (!$createBackup) {
-                $this->noBackup = true;
-            }
-            $this->stdout("\n");
         }
 
         // Run optimization
@@ -666,7 +435,7 @@ class OptimizeController extends Controller
         }
 
         try {
-            $result = $svgoService->optimizeIconSet($iconSet, $configToUse, !$this->noBackup);
+            $result = $svgoService->optimizeIconSet($iconSet, $configToUse);
 
             $this->stdout("\n");
 
@@ -697,100 +466,8 @@ class OptimizeController extends Controller
             $this->stdout("Errors:          ", Console::FG_RED);
             $this->stdout("{$result['errors']}\n");
 
-            if (!empty($result['backupPath'])) {
-                $this->stdout("\n");
-                $this->stdout("Backup created:  ", Console::FG_CYAN);
-                $this->stdout("{$result['backupPath']}\n");
-            }
-
             if ($result['errors'] > 0) {
                 $this->stdout("\nSome files had errors. Check the logs for details.\n", Console::FG_YELLOW);
-            }
-
-            $this->stdout("\n");
-
-            return ExitCode::OK;
-        } catch (\Exception $e) {
-            $this->stderr("\n✗ Optimization failed: " . $e->getMessage() . "\n\n", Console::FG_RED);
-            return ExitCode::UNSPECIFIED_ERROR;
-        }
-    }
-
-    /**
-     * Optimize using PHP optimizer
-     */
-    private function optimizeWithPhp($iconSet): int
-    {
-        $this->stdout("Using PHP optimizer (mathiasreker/php-svg-optimizer)\n\n");
-
-        if ($this->dryRun) {
-            $this->stdout("Dry run mode - no files will be modified\n\n", Console::FG_GREY);
-            return ExitCode::OK;
-        }
-
-        try {
-            $optimizer = IconManager::getInstance()->svgOptimizer;
-            $result = $optimizer->optimizeIconSet($iconSet, !$this->noBackup);
-
-            $this->stdout("\n");
-
-            // Check if there were any files to process
-            if ($result['total'] === 0) {
-                $this->stdout("No SVG files found in this icon set.\n", Console::FG_YELLOW);
-                $this->stdout("\nCheck that the icon set path is correct and contains SVG files.\n");
-                $this->stdout("\n");
-                return ExitCode::OK;
-            }
-
-            // Check if everything was already optimized
-            if ($result['optimized'] === 0 && $result['skipped'] === 0) {
-                $this->stdout("✓ All files are already optimized!\n", Console::FG_GREEN);
-                $this->stdout("\nNo changes needed.\n");
-                $this->stdout("\n");
-                return ExitCode::OK;
-            }
-
-            $this->stdout("Optimization Complete!\n", Console::FG_GREEN);
-            $this->stdout("=====================\n\n");
-            $this->stdout("Files processed: ", Console::FG_YELLOW);
-            $this->stdout("{$result['total']}\n");
-            $this->stdout("Optimized:       ", Console::FG_GREEN);
-            $this->stdout("{$result['optimized']}\n");
-            $this->stdout("Skipped:         ", Console::FG_GREY);
-            $this->stdout("{$result['skipped']}\n");
-
-            if (!empty($result['backupPath'])) {
-                $this->stdout("\n");
-                $this->stdout("Backup created:  ", Console::FG_CYAN);
-                $this->stdout("{$result['backupPath']}\n");
-            }
-
-            // If no files were optimized, suggest SVGO for advanced optimization
-            if ($result['optimized'] === 0 && $result['skipped'] > 0) {
-                $this->stdout("\n");
-                $this->stdout("ℹ Note: PHP optimizer has limited capabilities.\n", Console::FG_YELLOW);
-                $this->stdout("\n");
-                $this->stdout("For advanced optimization (clip-paths, masks, file size reduction),\n");
-                $this->stdout("consider using SVGO:\n\n");
-
-                $svgoService = new SvgoService();
-                if ($svgoService->isAvailable()) {
-                    $this->stdout("  ", Console::FG_GREY);
-                    $this->stdout("./craft icon-manager/optimize --set={$iconSet->id} --engine=svgo\n", Console::FG_GREEN);
-                } else {
-                    $this->stdout("  1. Install SVGO: ", Console::FG_GREY);
-                    $projectRoot = \Craft::getAlias('@root');
-                    $packageManager = $this->detectPackageManager($projectRoot);
-                    if ($packageManager === 'pnpm') {
-                        $this->stdout("pnpm add -D svgo\n", Console::FG_GREEN);
-                    } elseif ($packageManager === 'yarn') {
-                        $this->stdout("yarn add --dev svgo\n", Console::FG_GREEN);
-                    } else {
-                        $this->stdout("npm install --save-dev svgo\n", Console::FG_GREEN);
-                    }
-                    $this->stdout("  2. Run: ", Console::FG_GREY);
-                    $this->stdout("./craft icon-manager/optimize --set={$iconSet->id} --engine=svgo\n", Console::FG_GREEN);
-                }
             }
 
             $this->stdout("\n");
@@ -959,47 +636,6 @@ class OptimizeController extends Controller
         return $files;
     }
 
-    /**
-     * @return array{success: bool, changed: bool, message: string, content: string}
-     */
-    private function verifyRulesForContent(string $content, array $rules, bool $allowRisky): array
-    {
-        try {
-            $optimizer = SvgOptimizerFacade::fromString($content)
-                ->withRules(...$rules);
-
-            if ($allowRisky && method_exists($optimizer, 'allowRisky')) {
-                $optimizer = $optimizer->allowRisky();
-            }
-
-            $optimized = $optimizer->optimize();
-            $optimizedContent = $optimized->getContent();
-
-            if (!$this->isValidSvgContent($optimizedContent)) {
-                return [
-                    'success' => false,
-                    'changed' => false,
-                    'message' => 'Optimized output is not valid SVG XML',
-                    'content' => $optimizedContent,
-                ];
-            }
-
-            return [
-                'success' => true,
-                'changed' => $optimizedContent !== $content,
-                'message' => '',
-                'content' => $optimizedContent,
-            ];
-        } catch (\Throwable $e) {
-            return [
-                'success' => false,
-                'changed' => false,
-                'message' => $e->getMessage(),
-                'content' => '',
-            ];
-        }
-    }
-
     private function isValidSvgContent(string $content): bool
     {
         if (trim($content) === '') {
@@ -1023,21 +659,6 @@ class OptimizeController extends Controller
         $root = $document->documentElement;
 
         return $root instanceof \DOMElement && strtolower($root->localName ?: $root->nodeName) === 'svg';
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function getSupportedRuleNames(): array
-    {
-        $method = new \ReflectionMethod(SvgOptimizerFacade::class, 'withRules');
-        $rules = [];
-
-        foreach ($method->getParameters() as $parameter) {
-            $rules[] = $parameter->getName();
-        }
-
-        return $rules;
     }
 
     private function persistVerificationOutput(string $sourceFilePath, string $ruleName, string $content): void

@@ -25,21 +25,11 @@
     { label: 'Icon Sets'|t('icon-manager'), url: url('icon-manager/icon-sets') }
 ] %}
 
-{# Permission checks #}
-{% set canManageOptimization = currentUser.can('iconManager:manageOptimization') %}
-
 {% if not isNew %}
     {% set tabs = {
         settings: { label: "Settings"|t('icon-manager'), url: '#settings' },
         preview: { label: "Preview"|t('icon-manager'), url: '#preview' }
     } %}
-
-    {% if iconSet.type in ['svg-folder', 'folder'] and plugin.settings.enableOptimization and canManageOptimization %}
-        {% set tabs = tabs|merge({
-            optimization: { label: "SVG Optimization"|t('icon-manager'), url: '#optimization' },
-            backups: { label: "Backups"|t('icon-manager'), url: '#backups' }
-        }) %}
-    {% endif %}
 
     {% set selectedTab = 'settings' %}
 {% endif %}
@@ -82,16 +72,6 @@
         </div>
     {% endif %}
 
-    {% if not isNew and iconSet.type in ['svg-folder', 'folder'] and plugin.settings.enableOptimization and canManageOptimization %}
-        {% set isDevEnvironment = craft.app.config.general.devMode or (craft.app.env in ['local', 'dev', 'development']) %}
-        {% if isDevEnvironment %}
-            <div id="optimization-button-container" style="display: none;">
-                <button type="button" class="btn submit" id="apply-optimizations-btn">
-                    {{ "Apply Optimizations"|t('icon-manager') }}
-                </button>
-            </div>
-        {% endif %}
-    {% endif %}
 {% endblock %}
 
 {% block content %}
@@ -371,17 +351,6 @@
     </div>
     {% endif %}
 
-    {# SVG Optimization Tab #}
-    {% if not isNew and iconSet.type in ['svg-folder', 'folder'] and plugin.settings.enableOptimization and canManageOptimization %}
-    <div id="optimization" class="hidden">
-        {% include 'icon-manager/icon-sets/_partials/optimization' %}
-    </div>
-
-    <div id="backups" class="hidden">
-        {% include 'icon-manager/icon-sets/_partials/backups' %}
-    </div>
-    {% endif %}
-
 {% endblock %}
 
 {% block details %}
@@ -462,24 +431,14 @@
     {% if not isNew %}
     function updateActionButton() {
         var saveButtonContainer = document.getElementById('save-button-container');
-        var optimizationButtonContainer = document.getElementById('optimization-button-container');
         var hash = window.location.hash;
 
         // Hide save button on read-only tabs
         if (saveButtonContainer) {
-            if (hash === '#preview' || hash === '#optimization' || hash === '#backups') {
+            if (hash === '#preview') {
                 saveButtonContainer.style.display = 'none';
             } else {
                 saveButtonContainer.style.display = 'block';
-            }
-        }
-
-        // Show optimization button only on optimization tab
-        if (optimizationButtonContainer) {
-            if (hash === '#optimization') {
-                optimizationButtonContainer.style.display = 'block';
-            } else {
-                optimizationButtonContainer.style.display = 'none';
             }
         }
     }
@@ -588,25 +547,4 @@
         form.submit();
     };
 
-    // Apply optimizations button handler
-    var applyOptBtn = document.getElementById('apply-optimizations-btn');
-    if (applyOptBtn) {
-        applyOptBtn.addEventListener('click', function(e) {
-            if (!confirm('{{ 'This will create a backup and optimize all SVG files. Continue?'|t('icon-manager')|e('js') }}')) {
-                return;
-            }
-
-            const form = document.createElement('form');
-            form.method = 'post';
-            form.action = '';
-            form.innerHTML = `
-                {{ actionInput('icon-manager/icon-sets/apply-optimizations')|raw }}
-                {{ hiddenInput('iconSetId', iconSet.id)|raw }}
-                {{ redirectInput('icon-manager/icon-sets/' ~ iconSet.id ~ '#optimization')|raw }}
-                {{ csrfInput()|raw }}
-            `;
-            document.body.appendChild(form);
-            form.submit();
-        });
-    }
 {% endjs %}

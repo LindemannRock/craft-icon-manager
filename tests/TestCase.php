@@ -10,25 +10,21 @@ declare(strict_types=1);
 
 namespace lindemannrock\iconmanager\tests;
 
-use lindemannrock\base\helpers\PluginHelper;
+use Craft;
+use craft\db\Connection;
+use craft\helpers\FileHelper;
 use lindemannrock\base\testing\IntegrationTestCase;
 use lindemannrock\iconmanager\IconManager;
+use lindemannrock\iconmanager\services\IconSetsService;
+use lindemannrock\iconmanager\services\IconsService;
+use yii\caching\ArrayCache;
+use yii\caching\CacheInterface;
 
 /**
- * Base test case for icon-manager integration tests.
+ * Plugin fixtures use exact seeded row IDs, isolated runtime directories and caches.
+ * Component swaps are restored by Base; temporary paths are removed on teardown.
  *
- * Adds three pieces of plugin-specific shorthand on top of the shared base:
- *  - {@see seedTempIconRoot()} returns a per-test temp directory + points the
- *    live Settings model at it for the duration of the test (restored in
- *    tearDown). Sprite scanner + folder scanner both call
- *    Settings::getResolvedIconSetsPath(), so re-pointing the alias is the only
- *    fixture seam that avoids touching the real `@root/icons` tree.
- *  - {@see seededIconSetIds()} tracks IDs seeded directly into
- *    `iconmanager_iconsets` so tearDown can both purge the rows and drop the
- *    matching `set_{id}.cache` files written by IconsService.
- *  - {@see cleanupExternalState()} clears the in-memory icon cache (the
- *    IconsService is a Yii singleton with a per-set array that bleeds across
- *    tests) and purges any per-set file cache the test wrote.
+ * @since 5.18.0
  */
 abstract class TestCase extends IntegrationTestCase
 {
@@ -37,50 +33,98 @@ abstract class TestCase extends IntegrationTestCase
     private ?string $tempIconRoot = null;
     private ?string $savedIconSetsPath = null;
 
-    /**
-     * IDs of `iconmanager_iconsets` rows seeded directly by the test. Used by
-     * cleanupExternalState() to drop their `set_{id}.cache` files in addition
-     * to the marker-based row purge.
-     *
-     * @var list<int>
-     */
+    /** @var list<int> Exact icon-set IDs created by the current test. */
     private array $seededSetIds = [];
+
+    private string $originalRuntimePath;
+    private CacheInterface $originalApplicationCache;
+    private Connection $fixtureDb;
+
+    /** @var list<string> */
+    private array $ownedPaths = [];
+
+    /** @var array<string, mixed> */
+    private array $originalSettings = [];
+
+    private bool $fixtureActive = false;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->fixtureDb = Craft::$app->getDb();
+        $this->fixtureActive = true;
+        register_shutdown_function(function(): void {
+            if (!$this->fixtureActive) {
+                return;
+            }
+            try {
+                $this->cleanupOwnedRows();
+                $this->cleanupOwnedPaths();
+            } catch (\Throwable $error) {
+                fwrite(STDERR, 'Icon Manager fixture cleanup failed: ' . $error->getMessage() . "\n");
+                exit(1);
+            }
+        });
+        $this->originalSettings = IconManager::$plugin->getSettings()->getAttributes();
+        $this->originalRuntimePath = Craft::$app->getRuntimePath();
+        $this->originalApplicationCache = Craft::$app->getCache();
+        Craft::$app->setRuntimePath($this->createTrackedTempDirectory(self::MARKER_PREFIX . 'runtime_'));
+        Craft::$app->set('cache', new ArrayCache());
+        $this->swapPluginComponent('icon-manager', 'icons', new IconsService());
+        $this->swapPluginComponent('icon-manager', 'iconSets', new IconSetsService());
+    }
 
     protected function tearDown(): void
     {
-        // Purge seeded rows BEFORE base class restores stubbed components — the
-        // memory cache reset in cleanupExternalState() also runs there.
-        $this->purgeRowsByMarker('{{%iconmanager_icons}}', 'name', self::MARKER_PREFIX);
-        $this->purgeRowsByMarker('{{%iconmanager_iconsets}}', 'handle', self::MARKER_PREFIX);
-
         try {
             parent::tearDown();
         } finally {
+            Craft::$app->setRuntimePath($this->originalRuntimePath);
+            Craft::$app->set('cache', $this->originalApplicationCache);
             if ($this->savedIconSetsPath !== null) {
                 IconManager::getInstance()->getSettings()->iconSetsPath = $this->savedIconSetsPath;
                 $this->savedIconSetsPath = null;
             }
+            IconManager::$plugin->getSettings()->setAttributes($this->originalSettings, false);
             $this->tempIconRoot = null;
+            $this->fixtureActive = false;
         }
     }
 
     protected function cleanupExternalState(): void
     {
-        // Memory cache is a property on the singleton IconsService — leaks
-        // across tests if not reset.
-        IconManager::getInstance()->icons->clearMemoryCache();
+        $this->cleanupOwnedRows();
+    }
 
-        // Per-set file caches written under storage/runtime/icon-manager/cache/
-        // need explicit cleanup because the cache filename encodes the set id.
+    private function cleanupOwnedRows(): void
+    {
         foreach ($this->seededSetIds as $setId) {
-            foreach (['svg-folder', 'svg-sprite', 'material-icons', 'font-awesome', 'web-font', 'other'] as $typeFolder) {
-                $cacheFile = PluginHelper::getCachePath(IconManager::$plugin, $typeFolder) . 'set_' . $setId . '.cache';
-                if (file_exists($cacheFile)) {
-                    @unlink($cacheFile);
-                }
-            }
+            $this->fixtureDb->createCommand()
+                ->delete('{{%iconmanager_icons}}', ['iconSetId' => $setId])->execute();
+            $this->fixtureDb->createCommand()
+                ->delete('{{%iconmanager_iconsets}}', ['id' => $setId])->execute();
         }
         $this->seededSetIds = [];
+    }
+
+    protected function trackTempPath(string $path): void
+    {
+        parent::trackTempPath($path);
+        $this->ownedPaths[] = $path;
+    }
+
+    private function cleanupOwnedPaths(): void
+    {
+        foreach (array_reverse($this->ownedPaths) as $path) {
+            if (is_link($path) || is_file($path)) {
+                if (!unlink($path)) {
+                    throw new \RuntimeException('Unable to remove owned fixture: ' . $path);
+                }
+            } elseif (is_dir($path)) {
+                FileHelper::removeDirectory($path);
+            }
+        }
+        $this->ownedPaths = [];
     }
 
     /**
@@ -106,10 +150,12 @@ abstract class TestCase extends IntegrationTestCase
     }
 
     /**
-     * Register a seeded icon-set id so its file cache is dropped in tearDown.
+     * Register a seeded icon-set ID immediately after insertion for exact cleanup.
      */
     protected function trackSeededSetId(int $id): void
     {
-        $this->seededSetIds[] = $id;
+        if (!in_array($id, $this->seededSetIds, true)) {
+            $this->seededSetIds[] = $id;
+        }
     }
 }

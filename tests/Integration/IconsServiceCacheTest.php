@@ -239,6 +239,7 @@ final class IconsServiceCacheTest extends TestCase
             ])
             ->execute();
         $setId = (int) Craft::$app->getDb()->getLastInsertID('{{%iconmanager_iconsets}}_id_seq');
+        $this->trackSeededSetId($setId);
 
         for ($i = 0; $i < $iconCount; $i++) {
             Craft::$app->getDb()->createCommand()
@@ -263,7 +264,6 @@ final class IconsServiceCacheTest extends TestCase
         $iconSet = IconManager::getInstance()->iconSets->getIconSetById($setId);
         $this->assertNotNull($iconSet);
 
-        $this->trackSeededSetId($setId);
 
         return [$setId, $iconSet];
     }

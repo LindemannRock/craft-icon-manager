@@ -34,7 +34,6 @@ use lindemannrock\iconmanager\models\Settings;
 use lindemannrock\iconmanager\services\IconCacheService;
 use lindemannrock\iconmanager\services\IconSetsService;
 use lindemannrock\iconmanager\services\IconsService;
-use lindemannrock\iconmanager\services\SvgOptimizerService;
 use lindemannrock\iconmanager\services\SvgoService;
 use lindemannrock\iconmanager\utilities\ClearIconCache;
 use lindemannrock\iconmanager\variables\IconManagerVariable;
@@ -52,7 +51,6 @@ use yii\base\Event;
  * @property-read IconsService $icons
  * @property-read IconCacheService $iconCache
  * @property-read IconSetsService $iconSets
- * @property-read SvgOptimizerService $svgOptimizer
  * @property-read SvgoService $svgo
  * @property-read Settings $settings
  * @method Settings getSettings()
@@ -96,7 +94,6 @@ class IconManager extends Plugin
                 'icons' => IconsService::class,
                 'iconCache' => IconCacheService::class,
                 'iconSets' => IconSetsService::class,
-                'svgOptimizer' => SvgOptimizerService::class,
                 'svgo' => \lindemannrock\iconmanager\services\SvgoService::class,
             ],
         ];
@@ -128,7 +125,7 @@ class IconManager extends Plugin
                 ],
                 'installExperience' => [
                     'headline' => Craft::t('icon-manager', 'Icon Manager'),
-                    'body' => Craft::t('icon-manager', 'Browse icon sets, optimize SVGs, and manage reusable assets from one control panel workspace.'),
+                    'body' => Craft::t('icon-manager', 'Manage Icon Sets'),
                     'ctaLabel' => Craft::t('icon-manager', 'Open Icon Manager'),
                     'ctaUrl' => 'icon-manager',
                     'redirectUri' => 'icon-manager',
@@ -308,8 +305,6 @@ class IconManager extends Plugin
                     'icon-manager' => 'icon-manager/icon-sets/index',
                     'icon-manager/icon-sets' => 'icon-manager/icon-sets/index',
                     'icon-manager/icon-sets/new' => 'icon-manager/icon-sets/edit',
-                    'icon-manager/icon-sets/<iconSetId:\d+>/optimize' => 'icon-manager/icon-sets/optimize',
-                    'icon-manager/icon-sets/<iconSetId:\d+>/backups' => 'icon-manager/icon-sets/get-backups',
                     'icon-manager/icon-sets/<iconSetId:\d+>' => 'icon-manager/icon-sets/edit',
                     'icon-manager/icon-sets/delete' => 'icon-manager/icon-sets/delete',
                     'icon-manager/icon-sets/refresh-icons' => 'icon-manager/icon-sets/refresh-icons',
@@ -317,7 +312,6 @@ class IconManager extends Plugin
                     // Settings routes
                     'icon-manager/settings' => 'icon-manager/settings/index',
                     'icon-manager/settings/icon-types' => 'icon-manager/settings/icon-types',
-                    'icon-manager/settings/svg-optimization' => 'icon-manager/settings/svg-optimization',
                     'icon-manager/settings/<section:\w+>' => 'icon-manager/settings/<section>',
 
                     // Icons API routes
@@ -392,9 +386,6 @@ class IconManager extends Plugin
                                 ],
                                 'iconManager:deleteIconSets' => [
                                     'label' => Craft::t('icon-manager', 'Delete {name} sets', ['name' => $lowerDisplayName]),
-                                ],
-                                'iconManager:manageOptimization' => [
-                                    'label' => Craft::t('icon-manager', 'Manage SVG optimization'),
                                 ],
                             ],
                         ],

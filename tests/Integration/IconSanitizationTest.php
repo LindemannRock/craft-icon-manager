@@ -10,9 +10,7 @@ declare(strict_types=1);
 
 namespace lindemannrock\iconmanager\tests\Integration;
 
-use lindemannrock\iconmanager\IconManager;
 use lindemannrock\iconmanager\models\Icon;
-use lindemannrock\iconmanager\models\IconSet;
 use lindemannrock\iconmanager\tests\TestCase;
 
 /**
@@ -67,12 +65,9 @@ final class IconSanitizationTest extends TestCase
     }
 
     /**
-     * Pins SvgOptimizerService::getSvgPreview() through the same sanitizer.
-     * Pre-fix, the optimization tab rendered raw file_get_contents() via
-     * `{{ svgPreview|raw }}` — a malicious SVG on disk would execute its
-     * payload in the CP for any admin viewing the Optimization preview.
+     * The icon-set preview renders SVG through the same model used by templates.
      */
-    public function testGetSvgPreviewStripsScriptForeignObjectAndJavascriptUris(): void
+    public function testRenderStripsUnsafeSvgContentForControlPanelPreview(): void
     {
         $root = $this->seedTempIconRoot();
 
@@ -91,13 +86,12 @@ final class IconSanitizationTest extends TestCase
 
         file_put_contents($root . '/evil.svg', $maliciousSvg);
 
-        $iconSet = new IconSet();
-        $iconSet->type = 'svg-folder';
-        $iconSet->settings = ['folder' => ''];
+        $icon = new Icon();
+        $icon->type = Icon::TYPE_SVG;
+        $icon->path = 'evil.svg';
+        $sanitized = (string)$icon->render(['width' => 64, 'height' => 64]);
 
-        $sanitized = IconManager::getInstance()->svgOptimizer->getSvgPreview($iconSet, 'evil.svg');
-
-        $this->assertNotNull($sanitized, 'getSvgPreview should return the sanitized SVG.');
+        $this->assertNotSame('', $sanitized);
         $this->assertStringNotContainsStringIgnoringCase('<script', $sanitized);
         $this->assertStringNotContainsStringIgnoringCase('<foreignObject', $sanitized);
         $this->assertStringNotContainsStringIgnoringCase('javascript:', $sanitized);

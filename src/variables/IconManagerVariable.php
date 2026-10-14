@@ -122,17 +122,6 @@ class IconManagerVariable
     }
 
     /**
-     * Get SVG optimizer service
-     *
-     * @return \lindemannrock\iconmanager\services\SvgOptimizerService
-     * @since 1.10.0
-     */
-    public function getSvgOptimizer()
-    {
-        return IconManager::getInstance()->svgOptimizer;
-    }
-
-    /**
      * Get SVGO service
      *
      * @return \lindemannrock\iconmanager\services\SvgoService

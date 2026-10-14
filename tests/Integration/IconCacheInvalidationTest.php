@@ -30,9 +30,6 @@ final class IconCacheInvalidationTest extends TestCase
     private bool $originalEnabled;
     private int $originalDuration;
 
-    /** @var list<int> */
-    private array $createdIconSetIds = [];
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -46,21 +43,6 @@ final class IconCacheInvalidationTest extends TestCase
         $settings->enableCache = true;
         $settings->cacheDuration = 600;
         Craft::$app->set('cache', new InvalidationApplicationCache());
-    }
-
-    protected function tearDown(): void
-    {
-        foreach ($this->createdIconSetIds as $iconSetId) {
-            Craft::$app->getDb()->createCommand()
-                ->delete('{{%iconmanager_icons}}', ['iconSetId' => $iconSetId])
-                ->execute();
-            Craft::$app->getDb()->createCommand()
-                ->delete('{{%iconmanager_iconsets}}', ['id' => $iconSetId])
-                ->execute();
-        }
-        $this->createdIconSetIds = [];
-
-        parent::tearDown();
     }
 
     protected function cleanupExternalState(): void
@@ -166,12 +148,11 @@ final class IconCacheInvalidationTest extends TestCase
 
         $iconSet = new IconSet();
         $iconSet->name = 'Cache type lifecycle';
-        $iconSet->handle = 'im-test-type-lifecycle';
+        $iconSet->handle = 'im-test-type-' . bin2hex(random_bytes(6));
         $iconSet->type = 'svg-sprite';
         $iconSet->settings = ['spriteFile' => 'before.svg'];
         $iconSet->enabled = true;
         self::assertTrue(IconManager::$plugin->iconSets->saveIconSet($iconSet));
-        $this->createdIconSetIds[] = $iconSet->id;
         $this->trackSeededSetId($iconSet->id);
 
         $before = (new IconsService())->getIconsBySetId($iconSet->id);
@@ -200,13 +181,12 @@ final class IconCacheInvalidationTest extends TestCase
 
         $iconSet = new IconSet();
         $iconSet->name = 'Committed cache failure';
-        $iconSet->handle = 'im-test-committed-failure';
+        $iconSet->handle = 'im-test-committed-' . bin2hex(random_bytes(6));
         $iconSet->type = 'svg-sprite';
         $iconSet->settings = ['spriteFile' => 'committed.svg'];
         $iconSet->enabled = true;
 
         self::assertTrue(IconManager::$plugin->iconSets->saveIconSet($iconSet));
-        $this->createdIconSetIds[] = $iconSet->id;
         $this->trackSeededSetId($iconSet->id);
         self::assertSame(1, $this->countRows('{{%iconmanager_iconsets}}', ['id' => $iconSet->id]));
         self::assertSame(1, $this->countRows('{{%iconmanager_icons}}', ['iconSetId' => $iconSet->id]));
