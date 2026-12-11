@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+php craft exec '
+use lindemannrock\iconmanager\IconManager;
+use lindemannrock\iconmanager\models\IconSet;
+
+$plugins = Craft::$app->getPlugins();
+$plugin = $plugins->getPlugin("icon-manager");
+if (!$plugin instanceof IconManager || !$plugins->isPluginEnabled("icon-manager") || $plugin->schemaVersion !== "1.0.1") {
+    throw new RuntimeException("Icon Manager is not running at schema 1.0.1.");
+}
+
+$token = bin2hex(random_bytes(8));
+$directory = Craft::getAlias("@root") . "/.icon-manager-smoke-$token";
+$file = $directory . "/sample.svg";
+$set = new IconSet();
+$set->name = "Compatibility smoke";
+$set->handle = "compat-$token";
+$set->type = "svg-folder";
+$set->settings = ["source" => "filesystem", "folder" => ""];
+$settings = $plugin->getSettings();
+$originalPath = $settings->iconSetsPath;
+if (!mkdir($directory, 0700)) {
+    throw new RuntimeException("Could not create the owned icon fixture directory.");
+}
+
+try {
+    $settings->iconSetsPath = $directory;
+    $svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><path d=\"M0 0h10v10z\"/></svg>";
+    if (file_put_contents($file, $svg) !== strlen($svg) || !$plugin->iconSets->saveIconSet($set)) {
+        throw new RuntimeException("Could not create the icon file and set.");
+    }
+
+    $stored = $plugin->iconSets->getIconSetById($set->id, true);
+    $icon = $plugin->icons->getIcon($set->handle, "sample");
+    $rendered = (string)$icon?->render();
+    if ($stored?->handle !== $set->handle || !$stored->isFilesystemSource()
+        || count($plugin->icons->getIconsBySetId($set->id)) !== 1
+        || !str_contains($rendered, "<svg") || !str_contains($rendered, "<path")) {
+        throw new RuntimeException("Local icon discovery, lookup or SVG rendering did not match the fixture.");
+    }
+} finally {
+    $setRemoved = $set->id === null || $plugin->iconSets->deleteIconSet($set);
+    $settings->iconSetsPath = $originalPath;
+    $fileRemoved = !is_file($file) || unlink($file);
+    $directoryRemoved = rmdir($directory);
+    if (!$setRemoved || !$fileRemoved || !$directoryRemoved
+        || $plugin->iconSets->getIconSetByHandle($set->handle) !== null) {
+        throw new RuntimeException("Could not clean the owned icon set or files.");
+    }
+}
+echo "Icon Manager local SVG discovery, rendering and cleanup passed.\n";
+'

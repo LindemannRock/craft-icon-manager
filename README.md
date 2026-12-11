@@ -97,7 +97,7 @@ SVG folder sets can read local files or existing Craft assets. Upload files thro
 - Craft CMS 5.12.6 or greater
 - PHP 8.3 or greater
 - [LindemannRock Base](https://github.com/LindemannRock/craft-plugin-base) 5.41.1+
-- [Logging Library](https://github.com/LindemannRock/craft-logging-library) 5.21.2+ (required by Composer; install in CP for log viewing)
+- [Logging Library](https://github.com/LindemannRock/craft-logging-library) 5.21.2+ (required by Composer; install in Craft to enable log viewing)
 
 ## Installation
 
@@ -456,6 +456,24 @@ Available GraphQL fields:
 - `content`
 
 Single-select fields resolve to one icon object. Multi-select fields resolve to a list of icon objects.
+
+Query icon fields through their entry, not as a separate root query. For example,
+on a `product` entry type in the `products` section, query a single `productIcon`
+and a multi-select `featureIcons` field:
+
+```graphql
+{
+  entry(section: "products", slug: "example-product") {
+    ... on product_Entry {
+      productIcon { name label content }
+      featureIcons { name label content }
+    }
+  }
+}
+```
+
+Replace the section, entry type, slug, and field handles with yours. The Craft
+GraphQL schema used for the request must have read access to the entry's section.
 
 ### Template Variables
 
