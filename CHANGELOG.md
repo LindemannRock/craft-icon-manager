@@ -1,6 +1,6 @@
 # Changelog
 
-## [5.18.0](https://github.com/LindemannRock/craft-icon-manager/compare/v5.17.1...v5.18.0) (2026-12-11)
+## [5.18.0](https://github.com/LindemannRock/craft-icon-manager/compare/v5.17.1...v5.18.0) - 2026-12-11
 
 
 ### Added
