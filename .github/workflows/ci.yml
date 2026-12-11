@@ -8,26 +8,49 @@ on:
 jobs:
   quality-gates:
     runs-on: ubuntu-latest
+    container: node:24-bookworm
+    services:
+      db:
+        image: mysql:8.0.40
+        env:
+          MYSQL_DATABASE: craft
+          MYSQL_ROOT_PASSWORD: root
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      REDIS_HOST: redis
     steps:
       - uses: actions/checkout@v6
+
+      - name: Trust checked-out repository
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Set up PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
+          extensions: intl, mbstring, zip, pdo_mysql, pcntl
           tools: composer:v2
           coverage: none
 
-      - name: Install dependencies
+      - name: Install package development dependencies
         uses: ramsey/composer-install@v4
         with:
           composer-options: --prefer-dist
+          ignore-cache: ${{ env.ACT }}
 
-      - name: Composer security audit
-        run: composer audit --abandoned=report
+      - name: Install locked asset dependencies
+        run: npm ci --prefix src/web/assets/field --ignore-scripts
 
-      - name: PHPStan
-        run: composer phpstan
-
-      - name: ECS code style check
-        run: composer check-cs
+      - name: Complete package quality gate
+        run: composer quality-gate

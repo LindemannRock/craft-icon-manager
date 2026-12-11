@@ -1,6 +1,6 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {readFileSync} = require('node:fs');
+const {existsSync, readFileSync} = require('node:fs');
 const path = require('node:path');
 const {createRequire} = require('node:module');
 const root = path.resolve(__dirname, '../..');
@@ -91,8 +91,9 @@ test('new folder mode posts the selected parent and name only on the set form wi
 
 test('folder name follows the shared Base handle binding during input bubbling until edited', (t) => {
 	const fixture = sourceFixture(t);
-	const base = readFileSync(path.join(root, '../base/src/web/assets/components/src/js/components.js'), 'utf8');
-	fixture.window.eval(base.split(/\n\(\(\) => \{/)[0]);
+	const vendor = existsSync(path.join(root, 'vendor/autoload.php')) ? 'vendor' : '../../vendor';
+	const base = readFileSync(path.join(root, vendor, 'lindemannrock/craft-plugin-base/src/web/assets/components/dist/js/components.js'), 'utf8');
+	fixture.window.eval(base);
 	fixture.window.lrIdentifiers.bindSlugHandle('#name', '#handle', {isNew: true});
 	fixture.select('asset-folder-mode', 'new');
 	fixture.input('name', 'Brand Icons');

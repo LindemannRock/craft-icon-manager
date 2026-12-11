@@ -37,7 +37,7 @@ function fixture(t, workspace = true) {
     }
     const run = (fail = '') => spawnSync('/bin/bash', [hook], {
         cwd: tmpdir(), encoding: 'utf8',
-        env: {...process.env, PATH: bin, ICON_HOOK_RECORD: record, ICON_HOOK_FAIL: fail},
+        env: {PATH: bin, ICON_HOOK_RECORD: record, ICON_HOOK_FAIL: fail},
     });
     const calls = () => fs.existsSync(record) ? fs.readFileSync(record, 'utf8').trim().split('\n') : [];
     return {bin, run, calls};

@@ -30,7 +30,7 @@ final class TemplateEscapingTest extends TestCase
     public function testSharedCacheStatusAutoEscapesTheConsumerFilePath(): void
     {
         $pluginTemplate = (string)file_get_contents(dirname(__DIR__, 2) . '/src/templates/settings/cache.twig');
-        $baseTemplate = (string)file_get_contents(dirname(__DIR__, 3) . '/base/src/templates/_components/cache-storage-status.twig');
+        $baseTemplate = (string)file_get_contents(\Composer\InstalledVersions::getInstallPath('lindemannrock/craft-plugin-base') . '/src/templates/_components/cache-storage-status.twig');
 
         self::assertStringContainsString("'lindemannrock-base/_partials/field-cache-storage'", $pluginTemplate);
         self::assertStringContainsString('filePath: cacheStorage.filePath', $pluginTemplate);

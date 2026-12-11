@@ -58,7 +58,7 @@
 		"phpstan": "phpstan --ansi --memory-limit=1G",
 		"check-cs": "ecs check --ansi",
 		"fix-cs": "ecs check --fix --ansi",
-		"test": "phpunit --colors=always",
+		"test": "bash scripts/run-tests",
 		"ci": [
 			"@phpstan",
 			"@check-cs"
@@ -74,10 +74,13 @@
 		"audit-dependencies": "bash scripts/check-composer-environment audit",
 		"test:js": "node --test tests/js/*.test.cjs",
 		"quality-gate": [
+			"Composer\\Config::disableProcessTimeout",
+			"@php scripts/check-test-conventions.php",
 			"@check-platform",
 			"@audit-dependencies",
 			"@ci:full",
-			"@test:js"
+			"@test:js",
+			"bash scripts/check-asset-build"
 		]
 	},
 	"config": {

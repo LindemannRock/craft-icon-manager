@@ -22,3 +22,5 @@ The direct Redis cache test uses a random application ID and key prefix, deletes
 `js/` contains jsdom behavior checks for source controls, Save-only folder setup and handle suggestions, preview search and the field picker, plus the reproducible Terser build check. Real-browser visual review, standalone CI/Act and supported-PHP release compatibility are separate checkpoints; passing this suite does not substitute for them.
 
 The pre-commit hook runs only read-only `composer ci` through DDEV in this workspace. Standalone clones first validate Composer platform and quality-tool compatibility. The isolated hook tests verify runtime selection, failure propagation, and refusal of host fallback.
+
+The default `composer test` command creates its own Craft project and MySQL database and installs Icon Manager there. The runner checks cleanup after ordinary failure, shutdown and SIGTERM. CI also starts a Redis service for the direct Redis test.

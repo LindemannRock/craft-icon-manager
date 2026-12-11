@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/../src/web/assets/field"
+assets="$(pwd -P)"
+build="$(mktemp -d "${TMPDIR:-/tmp}/icon-manager-build.XXXXXX")"
+trap 'rm -rf -- "$build"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+cp package.json "$build/"
+ln -s "$assets/node_modules" "$build/node_modules"
+cp -R src "$build/src"
+npm --prefix "$build" run build
+cmp "$build/dist/IconManagerField.js" "dist/IconManagerField.js"

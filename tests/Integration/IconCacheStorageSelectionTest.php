@@ -81,7 +81,7 @@ final class IconCacheStorageSelectionTest extends TestCase
 
     public function testApprovedBaseCacheApisLoadFromTheLocalCandidate(): void
     {
-        $expectedBasePath = realpath(dirname(__DIR__, 3) . '/base/src');
+        $expectedBasePath = realpath(\Composer\InstalledVersions::getInstallPath('lindemannrock/craft-plugin-base') . '/src');
         self::assertIsString($expectedBasePath);
 
         foreach ([
@@ -269,6 +269,7 @@ final class IconCacheStorageSelectionTest extends TestCase
             }
             foreach (array_keys($cache->logicalKeys) as $key) {
                 $cache->delete($key);
+                self::assertFalse($cache->exists($key));
             }
             $cache->redis->close();
             $cleaned = true;

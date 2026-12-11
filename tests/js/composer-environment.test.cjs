@@ -34,7 +34,7 @@ function fixture(t, workspace) {
     const run = (mode, code = 0) => spawnSync('bash', [path.join(packageRoot, 'scripts/check-composer-environment'), mode], {
         cwd: tmpdir(),
         encoding: 'utf8',
-        env: {...process.env, PATH: path.join(root, 'bin') + path.delimiter + process.env.PATH, ICON_MANAGER_GATE_ARGUMENTS: record, ICON_MANAGER_GATE_EXIT: String(code)},
+        env: {PATH: [path.join(root, 'bin'), '/usr/bin', '/bin'].join(path.delimiter), ICON_MANAGER_GATE_ARGUMENTS: record, ICON_MANAGER_GATE_EXIT: String(code)},
     });
     return {root, packageRoot, installedRoot, record, run};
 }
@@ -46,14 +46,14 @@ test('platform check resolves standalone installed dependencies from any working
     assert.deepEqual(readFileSync(f.record, 'utf8').trim().split('\n'), [`--working-dir=${f.installedRoot}`, 'check-platform-reqs', '--no-interaction']);
 });
 
-test('workspace security audit checks the shared installed graph and preserves failure status', (t) => {
+test('workspace advisory checks cover the shared installed graph and preserve failure status', (t) => {
     const f = fixture(t, true);
     const result = f.run('audit', 37);
     assert.equal(result.status, 37, result.stderr);
     assert.deepEqual(readFileSync(f.record, 'utf8').trim().split('\n'), [`--working-dir=${f.installedRoot}`, 'audit', '--abandoned=report', '--no-interaction']);
 });
 
-test('missing installed dependencies fail instead of producing an empty audit', (t) => {
+test('advisory checks fail when installed dependencies are missing', (t) => {
     const f = fixture(t, false);
     rmSync(path.join(f.installedRoot, 'vendor'), {recursive: true});
     const result = f.run('audit');
