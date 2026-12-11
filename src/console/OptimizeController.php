@@ -472,7 +472,7 @@ class OptimizeController extends Controller
 
             $this->stdout("\n");
 
-            return ExitCode::OK;
+            return $result['errors'] > 0 ? ExitCode::UNSPECIFIED_ERROR : ExitCode::OK;
         } catch (\Exception $e) {
             $this->stderr("\n✗ Optimization failed: " . $e->getMessage() . "\n\n", Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;

@@ -206,7 +206,7 @@ class SvgoService extends Component
                         'path' => $file,
                         'progress' => "{$current}/{$total}",
                     ]);
-                } else {
+                } elseif (array_key_exists('changed', $result) && $result['changed'] === false) {
                     $skipped++;
                     echo "  - Skipped\n";
                     $this->logWarning("Skipped file during SVGO optimization", [
@@ -214,6 +214,16 @@ class SvgoService extends Component
                         'path' => $file,
                         'reason' => $result['message'] ?? 'Unknown',
                         'output' => $result['output'] ?? '',
+                    ]);
+                } else {
+                    $errors++;
+                    echo "  ✗ Error\n";
+                    $this->logError("Error optimizing file with SVGO", [
+                        'file' => $filename,
+                        'path' => $file,
+                        'error' => $result['message'] ?? 'Unknown',
+                        'output' => $result['output'] ?? '',
+                        'returnCode' => $result['returnCode'] ?? null,
                     ]);
                 }
             } catch (\Exception $e) {

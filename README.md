@@ -816,6 +816,10 @@ invocation does not silently switch to a different engine. Interactive mode
 asks you to confirm SVGO before proceeding. The retired `--no-backup` option
 is no longer part of the command.
 
+The summary separates optimized, unchanged (skipped), and failed files. If any
+file fails, the command returns a nonzero exit status, including when other
+files were optimized successfully. Completed file changes are retained.
+
 ### Optimizer Verification Fixtures
 
 Before processing a real set, test a directory of representative SVGs:
@@ -1139,6 +1143,14 @@ a container. Check discovery with:
 ```bash
 ddev craft icon-manager/optimize/check
 ```
+
+**SVGO reports failed files:**
+
+Check the reported errors and the Icon Manager log, then confirm that the SVGs
+and selected SVGO configuration are valid and readable. Correct the failing
+files and rerun the command. A failed run can still have optimized other files;
+review those changes before retrying. An unchanged file counts as skipped, while
+a failed file makes the command return a nonzero exit status.
 
 ### Performance Issues with Large Icon Sets
 
