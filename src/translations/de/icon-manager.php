@@ -38,6 +38,8 @@ return [
     'Manage settings' => 'Einstellungen verwalten',
 
     // Common
+    'Source' => 'Quelle',
+    'Asset Volume' => 'Datei-Volume',
     'All' => 'Alle',
     'All Types' => 'Alle Typen',
     'Active' => 'Aktiv',
@@ -79,6 +81,10 @@ return [
     '{displayName} caches' => '{displayName} Caches',
 
     // Controller messages
+    'You do not have permission to create folders in this volume.' => 'Sie haben keine Berechtigung, Ordner in diesem Volume zu erstellen.',
+    'Could not create folder.' => 'Der Ordner konnte nicht erstellt werden.',
+    'You do not have permission to use this volume.' => 'Sie haben keine Berechtigung, dieses Volume zu verwenden.',
+    'The saved asset location is unavailable or you do not have permission to view it.' => 'Der gespeicherte Speicherort ist nicht verfügbar oder Sie haben keine Berechtigung, ihn anzuzeigen.',
     'Settings saved.' => 'Einstellungen gespeichert.',
     'Could not save settings.' => 'Einstellungen konnten nicht gespeichert werden.',
     'Icon set saved.' => 'Icon-Set gespeichert.',
@@ -110,6 +116,13 @@ return [
     'User does not have permission to refresh icons.' => 'Der Benutzer hat keine Berechtigung, Icons zu aktualisieren.',
 
     // Validation messages
+    'Enter a valid folder name.' => 'Geben Sie einen gültigen Ordnernamen ein.',
+    'Selected volume not found.' => 'Das ausgewählte Volume wurde nicht gefunden.',
+    'Select a volume before choosing a folder.' => 'Wählen Sie ein Volume aus, bevor Sie einen Ordner auswählen.',
+    'Select a folder in the selected volume.' => 'Wählen Sie einen Ordner im ausgewählten Volume aus.',
+    'Select a valid SVG source.' => 'Wählen Sie eine gültige SVG-Quelle aus.',
+    'Select an asset folder within the configured root folder.' => 'Wählen Sie einen Dateiordner innerhalb des konfigurierten Stammordners aus.',
+    'The asset volume and main folder cannot be changed for this icon set.' => 'Das Datei-Volume und der Hauptordner können für dieses Icon-Set nicht geändert werden.',
     'Handle must be unique.' => 'Der Handle muss eindeutig sein.',
     'Icon file not found: {path}' => 'Icon-Datei nicht gefunden: {path}',
     'Environment variables are not allowed for this path.' => 'Umgebungsvariablen sind für diesen Pfad nicht erlaubt.',
@@ -121,9 +134,14 @@ return [
     'Path cannot use @web or @webroot because those are web-accessible.' => 'Der Pfad darf @web oder @webroot nicht verwenden, da diese webzugänglich sind.',
 
     // Settings: General
+    'Icon Sets Volume' => 'Icon-Volume',
+    'Main Folder' => 'Hauptordner',
+    'No asset volume' => 'Kein Datei-Volume',
+    'Volume Root' => 'Volume-Stammordner',
+    'Choose a volume for new asset-based icon sets. Local file sets keep using the Icon Sets Path.' => 'Wählen Sie ein Volume für neue Icon-Sets aus Datei-Volumes aus. Sets mit lokalen Dateien verwenden weiterhin den Icon-Pfad.',
+    'Choose the main folder for new icon sets. Create a folder in Craft\'s Assets area if needed. Existing sets keep their saved location.' => 'Wählen Sie den Hauptordner für neue Icon-Sets. Erstellen Sie bei Bedarf einen Ordner im Bereich Dateien von Craft. Bestehende Sets behalten ihren gespeicherten Speicherort.',
     'General Settings' => 'Allgemeine Einstellungen',
     'Icon Sets Path' => 'Icon-Pfad',
-    'Icon Sets Location:' => 'Icon-Speicherort:',
     'Provide the full path to your icon files. Also supports aliases.' => 'Geben Sie den vollständigen Pfad zu Ihren Icon-Dateien an. Aliase werden ebenfalls unterstützt.',
     'Use Craft path aliases: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code>, or <code>@webroot/dist/assets/icons</code>. Environment variables like <code>$ENV_VAR</code> are supported when they resolve inside those roots.' => 'Verwenden Sie Craft-Pfadaliase: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code> oder <code>@webroot/dist/assets/icons</code>. Umgebungsvariablen wie <code>$ENV_VAR</code> werden unterstützt, wenn sie innerhalb dieser Roots aufgelöst werden.',
 
@@ -164,6 +182,14 @@ return [
     'Manage Icon Sets' => 'Icon-Sets verwalten',
 
     // Icon Sets: Edit
+    'Folder Setup' => 'Ordnereinrichtung',
+    'Use an existing folder' => 'Vorhandenen Ordner verwenden',
+    'Create a new folder' => 'Neuen Ordner erstellen',
+    'Parent Folder' => 'Übergeordneter Ordner',
+    'Folder Name' => 'Ordnername',
+    'The folder will be created when you save this icon set.' => 'Der Ordner wird erstellt, wenn Sie dieses Icon-Set speichern.',
+    'Icon Sets Location:' => 'Icon-Speicherort:',
+    'Configure a default asset volume and folder in Settings before using this source.' => 'Konfigurieren Sie in den Einstellungen ein Standard-Datei-Volume und einen Ordner, bevor Sie diese Quelle verwenden.',
     'Are you sure you want to delete this icon set?' => 'Möchten Sie dieses Icon-Set wirklich löschen?',
     'Choose a type' => 'Einen Typ auswählen',
     'What this icon set will be called in the control panel.' => 'Wie dieses Icon-Set im Control Panel bezeichnet wird.',
@@ -301,6 +327,7 @@ return [
     'Refresh All Icons' => 'Alle Icons aktualisieren',
 
     // Config overrides
+    'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.' => 'Diese Einstellung wird durch <code>{setting}</code> in <code>config/{handle}.php</code> überschrieben.',
     'This is being overridden by the <code>iconSetsPath</code> setting in the <code>config/icon-manager.php</code> file.' => 'Diese Einstellung wird durch <code>iconSetsPath</code> in der <code>config/icon-manager.php</code>-Datei überschrieben.',
     'This is being overridden by the <code>enableCache</code> setting in the <code>config/icon-manager.php</code> file.' => 'Diese Einstellung wird durch <code>enableCache</code> in der <code>config/icon-manager.php</code>-Datei überschrieben.',
     'This is being overridden by the <code>cacheDuration</code> setting in the <code>config/icon-manager.php</code> file.' => 'Diese Einstellung wird durch <code>cacheDuration</code> in der <code>config/icon-manager.php</code>-Datei überschrieben.',

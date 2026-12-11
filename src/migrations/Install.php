@@ -70,6 +70,7 @@ class Install extends Migration
             // General settings
             'iconSetsPath' => $this->string()->notNull()->defaultValue('@root/icons'),
             'iconSetsVolumeUid' => $this->string()->null(),
+            'iconSetsFolderUid' => $this->string()->null(),
             'enableCache' => $this->boolean()->notNull()->defaultValue(true),
             'cacheDuration' => $this->integer()->notNull()->defaultValue(86400),
             'cacheStorageMethod' => $this->string(10)->notNull()->defaultValue('file')->comment('Cache storage method: file or redis'),

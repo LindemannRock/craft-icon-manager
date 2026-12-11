@@ -338,6 +338,16 @@ class Icon extends Model implements \JsonSerializable
             return !empty($this->value);
         }
 
+        if ($this->type === self::TYPE_SVG && ($this->metadata['source'] ?? null) === 'asset-volume') {
+            try {
+                $asset = IconManager::getInstance()->assetSources->getAssetForIcon($this);
+                return $asset !== null && $asset->getVolume()->fileExists($asset->getPath());
+            } catch (\Throwable $e) {
+                $this->logWarning('Unable to locate icon asset', ['icon' => $this->name, 'error' => $e->getMessage()]);
+                return false;
+            }
+        }
+
         // SVG icons need to check if the file exists
         if ($this->type === self::TYPE_SVG && $this->path) {
             $basePath = IconManager::getInstance()->getSettings()->getResolvedIconSetsPath();
@@ -355,6 +365,16 @@ class Icon extends Model implements \JsonSerializable
      */
     public function getSvg(): ?string
     {
+        if ($this->type === self::TYPE_SVG && ($this->metadata['source'] ?? null) === 'asset-volume') {
+            try {
+                $asset = IconManager::getInstance()->assetSources->getAssetForIcon($this);
+                return $asset !== null ? self::sanitizeSvg($asset->getContents()) : null;
+            } catch (\Throwable $e) {
+                $this->logWarning('Unable to read icon asset', ['icon' => $this->name, 'error' => $e->getMessage()]);
+                return null;
+            }
+        }
+
         if ($this->type !== self::TYPE_SVG || !$this->path) {
             return null;
         }

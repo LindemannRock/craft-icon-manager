@@ -38,6 +38,8 @@ return [
     'Manage settings' => '設定を管理する',
 
     // Common
+    'Source' => 'ソース',
+    'Asset Volume' => 'アセットボリューム',
     'All' => 'すべて',
     'All Types' => 'すべてのタイプ',
     'Active' => 'アクティブ',
@@ -79,6 +81,10 @@ return [
     '{displayName} caches' => '{displayName} のキャッシュ',
 
     // Controller messages
+    'You do not have permission to create folders in this volume.' => 'このボリュームにフォルダを作成する権限がありません。',
+    'Could not create folder.' => 'フォルダを作成できませんでした。',
+    'You do not have permission to use this volume.' => 'このボリュームを使用する権限がありません。',
+    'The saved asset location is unavailable or you do not have permission to view it.' => '保存されたアセットの場所が利用できないか、表示する権限がありません。',
     'Settings saved.' => '設定を保存しました。',
     'Could not save settings.' => '設定を保存できませんでした。',
     'Icon set saved.' => 'アイコンセットを保存しました。',
@@ -110,6 +116,13 @@ return [
     'User does not have permission to refresh icons.' => 'ユーザーにアイコンを更新する権限がありません。',
 
     // Validation messages
+    'Enter a valid folder name.' => '有効なフォルダ名を入力してください。',
+    'Selected volume not found.' => '選択したボリュームが見つかりません。',
+    'Select a volume before choosing a folder.' => 'フォルダを選択する前にボリュームを選択してください。',
+    'Select a folder in the selected volume.' => '選択したボリューム内のフォルダを選択してください。',
+    'Select a valid SVG source.' => '有効な SVG ソースを選択してください。',
+    'Select an asset folder within the configured root folder.' => '設定されたルートフォルダ内のアセットフォルダを選択してください。',
+    'The asset volume and main folder cannot be changed for this icon set.' => 'このアイコンセットのアセットボリュームとメインフォルダは変更できません。',
     'Handle must be unique.' => 'ハンドルは一意である必要があります。',
     'Icon file not found: {path}' => 'アイコンファイルが見つかりません: {path}',
     'Environment variables are not allowed for this path.' => 'このパスでは環境変数を使用できません。',
@@ -121,9 +134,14 @@ return [
     'Path cannot use @web or @webroot because those are web-accessible.' => '@web および @webroot は Web からアクセス可能なため、このパスでは使用できません。',
 
     // Settings: General
+    'Icon Sets Volume' => 'アイコンボリューム',
+    'Main Folder' => 'メインフォルダ',
+    'No asset volume' => 'アセットボリュームなし',
+    'Volume Root' => 'ボリュームのルート',
+    'Choose a volume for new asset-based icon sets. Local file sets keep using the Icon Sets Path.' => '新しいアセットベースのアイコンセットに使用するボリュームを選択してください。ローカルファイルのセットは引き続きアイコンパスを使用します。',
+    'Choose the main folder for new icon sets. Create a folder in Craft\'s Assets area if needed. Existing sets keep their saved location.' => '新しいアイコンセットのメインフォルダを選択してください。必要に応じて、Craft のアセットでフォルダを作成してください。既存のセットは保存済みの場所を維持します。',
     'General Settings' => '一般設定',
     'Icon Sets Path' => 'アイコンパス',
-    'Icon Sets Location:' => 'アイコンの場所 :',
     'Provide the full path to your icon files. Also supports aliases.' => 'アイコンファイルへのフルパスを指定してください。エイリアスもサポートされています。',
     'Use Craft path aliases: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code>, or <code>@webroot/dist/assets/icons</code>. Environment variables like <code>$ENV_VAR</code> are supported when they resolve inside those roots.' => 'Craft パスエイリアスを使用してください: <code>@root/src/icons</code>、<code>@storage/icon-manager/icons</code>、または <code>@webroot/dist/assets/icons</code>。<code>$ENV_VAR</code> のような環境変数は、これらのルート内に解決される場合にサポートされます。',
 
@@ -164,6 +182,14 @@ return [
     'Manage Icon Sets' => 'アイコンセットを管理する',
 
     // Icon Sets: Edit
+    'Folder Setup' => 'フォルダの設定',
+    'Use an existing folder' => '既存のフォルダを使用する',
+    'Create a new folder' => '新しいフォルダを作成する',
+    'Parent Folder' => '親フォルダ',
+    'Folder Name' => 'フォルダ名',
+    'The folder will be created when you save this icon set.' => 'このアイコンセットを保存するとフォルダが作成されます。',
+    'Icon Sets Location:' => 'アイコンの場所 :',
+    'Configure a default asset volume and folder in Settings before using this source.' => 'このソースを使用する前に、設定でデフォルトのアセットボリュームとフォルダを設定してください。',
     'Are you sure you want to delete this icon set?' => 'このアイコンセットを削除しますか？',
     'Choose a type' => 'タイプを選択してください',
     'What this icon set will be called in the control panel.' => 'コントロールパネルでのこのアイコンセットの名前です。',
@@ -301,6 +327,7 @@ return [
     'Refresh All Icons' => 'すべてのアイコンを更新する',
 
     // Config overrides
+    'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.' => '<code>config/{handle}.php</code> の <code>{setting}</code> 設定によって上書きされています。',
     'This is being overridden by the <code>iconSetsPath</code> setting in the <code>config/icon-manager.php</code> file.' => '<code>config/icon-manager.php</code> ファイルの <code>iconSetsPath</code> 設定によって上書きされています。',
     'This is being overridden by the <code>enableCache</code> setting in the <code>config/icon-manager.php</code> file.' => '<code>config/icon-manager.php</code> ファイルの <code>enableCache</code> 設定によって上書きされています。',
     'This is being overridden by the <code>cacheDuration</code> setting in the <code>config/icon-manager.php</code> file.' => '<code>config/icon-manager.php</code> ファイルの <code>cacheDuration</code> 設定によって上書きされています。',

@@ -36,6 +36,8 @@ return [
     'Manage settings' => 'Manage settings',
 
     // Common
+    'Source' => 'Source',
+    'Asset Volume' => 'Asset Volume',
     'All' => 'All',
     'All Types' => 'All Types',
     'Active' => 'Active',
@@ -77,6 +79,10 @@ return [
     '{displayName} caches' => '{displayName} caches',
 
     // Controller messages
+    'You do not have permission to create folders in this volume.' => 'You do not have permission to create folders in this volume.',
+    'Could not create folder.' => 'Could not create folder.',
+    'You do not have permission to use this volume.' => 'You do not have permission to use this volume.',
+    'The saved asset location is unavailable or you do not have permission to view it.' => 'The saved asset location is unavailable or you do not have permission to view it.',
     'Settings saved.' => 'Settings saved.',
     'Could not save settings.' => 'Could not save settings.',
     'Icon set saved.' => 'Icon set saved.',
@@ -108,6 +114,13 @@ return [
     'User does not have permission to refresh icons.' => 'User does not have permission to refresh icons.',
 
     // Validation messages
+    'Enter a valid folder name.' => 'Enter a valid folder name.',
+    'Selected volume not found.' => 'Selected volume not found.',
+    'Select a volume before choosing a folder.' => 'Select a volume before choosing a folder.',
+    'Select a folder in the selected volume.' => 'Select a folder in the selected volume.',
+    'Select a valid SVG source.' => 'Select a valid SVG source.',
+    'Select an asset folder within the configured root folder.' => 'Select an asset folder within the configured root folder.',
+    'The asset volume and main folder cannot be changed for this icon set.' => 'The asset volume and main folder cannot be changed for this icon set.',
     'Handle must be unique.' => 'Handle must be unique.',
     'Icon file not found: {path}' => 'Icon file not found: {path}',
     'Environment variables are not allowed for this path.' => 'Environment variables are not allowed for this path.',
@@ -119,9 +132,14 @@ return [
     'Path cannot use @web or @webroot because those are web-accessible.' => 'Path cannot use @web or @webroot because those are web-accessible.',
 
     // Settings: General
+    'Icon Sets Volume' => 'Icon Sets Volume',
+    'Main Folder' => 'Main Folder',
+    'No asset volume' => 'No asset volume',
+    'Volume Root' => 'Volume Root',
+    'Choose a volume for new asset-based icon sets. Local file sets keep using the Icon Sets Path.' => 'Choose a volume for new asset-based icon sets. Local file sets keep using the Icon Sets Path.',
+    'Choose the main folder for new icon sets. Create a folder in Craft\'s Assets area if needed. Existing sets keep their saved location.' => 'Choose the main folder for new icon sets. Create a folder in Craft\'s Assets area if needed. Existing sets keep their saved location.',
     'General Settings' => 'General Settings',
     'Icon Sets Path' => 'Icon Sets Path',
-    'Icon Sets Location:' => 'Icon Sets Location:',
     'Provide the full path to your icon files. Also supports aliases.' => 'Provide the full path to your icon files. Also supports aliases.',
     'Use Craft path aliases: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code>, or <code>@webroot/dist/assets/icons</code>. Environment variables like <code>$ENV_VAR</code> are supported when they resolve inside those roots.' => 'Use Craft path aliases: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code>, or <code>@webroot/dist/assets/icons</code>. Environment variables like <code>$ENV_VAR</code> are supported when they resolve inside those roots.',
 
@@ -162,6 +180,14 @@ return [
     'Manage Icon Sets' => 'Manage Icon Sets',
 
     // Icon Sets: Edit
+    'Folder Setup' => 'Folder Setup',
+    'Use an existing folder' => 'Use an existing folder',
+    'Create a new folder' => 'Create a new folder',
+    'Parent Folder' => 'Parent Folder',
+    'Folder Name' => 'Folder Name',
+    'The folder will be created when you save this icon set.' => 'The folder will be created when you save this icon set.',
+    'Icon Sets Location:' => 'Icon Sets Location:',
+    'Configure a default asset volume and folder in Settings before using this source.' => 'Configure a default asset volume and folder in Settings before using this source.',
     'Are you sure you want to delete this icon set?' => 'Are you sure you want to delete this icon set?',
     'Choose a type' => 'Choose a type',
     'What this icon set will be called in the control panel.' => 'What this icon set will be called in the control panel.',
@@ -299,6 +325,7 @@ return [
     'Refresh All Icons' => 'Refresh All Icons',
 
     // Config overrides
+    'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.' => 'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.',
     'This is being overridden by the <code>iconSetsPath</code> setting in the <code>config/icon-manager.php</code> file.' => 'This is being overridden by the <code>iconSetsPath</code> setting in the <code>config/icon-manager.php</code> file.',
     'This is being overridden by the <code>enableCache</code> setting in the <code>config/icon-manager.php</code> file.' => 'This is being overridden by the <code>enableCache</code> setting in the <code>config/icon-manager.php</code> file.',
     'This is being overridden by the <code>cacheDuration</code> setting in the <code>config/icon-manager.php</code> file.' => 'This is being overridden by the <code>cacheDuration</code> setting in the <code>config/icon-manager.php</code> file.',

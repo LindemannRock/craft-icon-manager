@@ -52,11 +52,9 @@
             errors: settings.getErrors('iconSetsPath')
         }) }}
 
-        {% if resolvedIconSetsPath ?? null %}
-            {% include 'lindemannrock-base/_components/info-box' with {
-                message: '<strong>' ~ 'Icon Sets Location:'|t('icon-manager') ~ '</strong> <code>' ~ resolvedIconSetsPath|e ~ '</code>'
-            } %}
-        {% endif %}
+        <hr>
+
+        {% include 'icon-manager/_components/_asset-volume-settings' %}
 
         <hr>
 

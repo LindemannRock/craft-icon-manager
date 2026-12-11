@@ -38,6 +38,8 @@ return [
     'Manage settings' => 'Instellingen beheren',
 
     // Common
+    'Source' => 'Bron',
+    'Asset Volume' => 'Bestandsvolume',
     'All' => 'Alle',
     'All Types' => 'Alle typen',
     'Active' => 'Actief',
@@ -79,6 +81,10 @@ return [
     '{displayName} caches' => '{displayName} caches',
 
     // Controller messages
+    'You do not have permission to create folders in this volume.' => 'U hebt geen toestemming om mappen in dit volume aan te maken.',
+    'Could not create folder.' => 'De map kon niet worden aangemaakt.',
+    'You do not have permission to use this volume.' => 'U heeft geen toestemming om dit volume te gebruiken.',
+    'The saved asset location is unavailable or you do not have permission to view it.' => 'De opgeslagen bestandslocatie is niet beschikbaar of u heeft geen toestemming om deze te bekijken.',
     'Settings saved.' => 'Instellingen opgeslagen.',
     'Could not save settings.' => 'Instellingen konden niet worden opgeslagen.',
     'Icon set saved.' => 'Iconenset opgeslagen.',
@@ -110,6 +116,13 @@ return [
     'User does not have permission to refresh icons.' => 'De gebruiker heeft geen toestemming om iconen te vernieuwen.',
 
     // Validation messages
+    'Enter a valid folder name.' => 'Voer een geldige mapnaam in.',
+    'Selected volume not found.' => 'Het geselecteerde volume is niet gevonden.',
+    'Select a volume before choosing a folder.' => 'Selecteer een volume voordat u een map kiest.',
+    'Select a folder in the selected volume.' => 'Selecteer een map in het geselecteerde volume.',
+    'Select a valid SVG source.' => 'Selecteer een geldige SVG-bron.',
+    'Select an asset folder within the configured root folder.' => 'Selecteer een bestandsmap binnen de ingestelde hoofdmap.',
+    'The asset volume and main folder cannot be changed for this icon set.' => 'Het bestandsvolume en de hoofdmap kunnen voor deze iconenset niet worden gewijzigd.',
     'Handle must be unique.' => 'De handle moet uniek zijn.',
     'Icon file not found: {path}' => 'Iconbestand niet gevonden: {path}',
     'Environment variables are not allowed for this path.' => 'Omgevingsvariabelen zijn niet toegestaan voor dit pad.',
@@ -121,9 +134,14 @@ return [
     'Path cannot use @web or @webroot because those are web-accessible.' => 'Het pad mag @web of @webroot niet gebruiken, omdat deze via het web toegankelijk zijn.',
 
     // Settings: General
+    'Icon Sets Volume' => 'Iconenvolume',
+    'Main Folder' => 'Hoofdmap',
+    'No asset volume' => 'Geen bestandsvolume',
+    'Volume Root' => 'Hoofdmap van volume',
+    'Choose a volume for new asset-based icon sets. Local file sets keep using the Icon Sets Path.' => 'Kies een volume voor nieuwe iconensets uit bestandsvolumes. Sets met lokale bestanden blijven het iconenpad gebruiken.',
+    'Choose the main folder for new icon sets. Create a folder in Craft\'s Assets area if needed. Existing sets keep their saved location.' => 'Kies de hoofdmap voor nieuwe iconensets. Maak zo nodig een map aan in het onderdeel Bestanden van Craft. Bestaande sets behouden hun opgeslagen locatie.',
     'General Settings' => 'Algemene instellingen',
     'Icon Sets Path' => 'Iconenpad',
-    'Icon Sets Location:' => 'Locatie van iconen:',
     'Provide the full path to your icon files. Also supports aliases.' => 'Geef het volledige pad naar uw iconbestanden op. Aliassen worden ook ondersteund.',
     'Use Craft path aliases: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code>, or <code>@webroot/dist/assets/icons</code>. Environment variables like <code>$ENV_VAR</code> are supported when they resolve inside those roots.' => 'Gebruik Craft-padaliassen: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code> of <code>@webroot/dist/assets/icons</code>. Omgevingsvariabelen zoals <code>$ENV_VAR</code> worden ondersteund wanneer ze binnen die roots worden opgelost.',
 
@@ -164,6 +182,14 @@ return [
     'Manage Icon Sets' => 'Iconensets beheren',
 
     // Icon Sets: Edit
+    'Folder Setup' => 'Mapinstellingen',
+    'Use an existing folder' => 'Een bestaande map gebruiken',
+    'Create a new folder' => 'Een nieuwe map aanmaken',
+    'Parent Folder' => 'Bovenliggende map',
+    'Folder Name' => 'Mapnaam',
+    'The folder will be created when you save this icon set.' => 'De map wordt aangemaakt wanneer u deze iconenset opslaat.',
+    'Icon Sets Location:' => 'Locatie van iconen:',
+    'Configure a default asset volume and folder in Settings before using this source.' => 'Stel in de instellingen een standaardbestandsvolume en een map in voordat u deze bron gebruikt.',
     'Are you sure you want to delete this icon set?' => 'Weet u zeker dat u deze iconenset wilt verwijderen?',
     'Choose a type' => 'Kies een type',
     'What this icon set will be called in the control panel.' => 'Hoe deze iconenset wordt genoemd in het bedieningspaneel.',
@@ -301,6 +327,7 @@ return [
     'Refresh All Icons' => 'Alle iconen vernieuwen',
 
     // Config overrides
+    'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.' => 'Deze instelling wordt overschreven door de instelling <code>{setting}</code> in <code>config/{handle}.php</code>.',
     'This is being overridden by the <code>iconSetsPath</code> setting in the <code>config/icon-manager.php</code> file.' => 'Deze instelling wordt overschreven door de instelling <code>iconSetsPath</code> in het bestand <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>enableCache</code> setting in the <code>config/icon-manager.php</code> file.' => 'Deze instelling wordt overschreven door de instelling <code>enableCache</code> in het bestand <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>cacheDuration</code> setting in the <code>config/icon-manager.php</code> file.' => 'Deze instelling wordt overschreven door de instelling <code>cacheDuration</code> in het bestand <code>config/icon-manager.php</code>.',

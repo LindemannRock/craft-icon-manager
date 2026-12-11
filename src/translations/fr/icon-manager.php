@@ -38,6 +38,8 @@ return [
     'Manage settings' => 'Gérer les paramètres',
 
     // Common
+    'Source' => 'Emplacement',
+    'Asset Volume' => 'Volume de ressources',
     'All' => 'Tous',
     'All Types' => 'Tous les types',
     'Active' => 'Actif',
@@ -79,6 +81,10 @@ return [
     '{displayName} caches' => 'Caches {displayName}',
 
     // Controller messages
+    'You do not have permission to create folders in this volume.' => 'Vous n\'avez pas l\'autorisation de créer des dossiers dans ce volume.',
+    'Could not create folder.' => 'Impossible de créer le dossier.',
+    'You do not have permission to use this volume.' => 'Vous n\'avez pas la permission d\'utiliser ce volume.',
+    'The saved asset location is unavailable or you do not have permission to view it.' => 'L\'emplacement enregistré des ressources est indisponible ou vous n\'avez pas la permission de l\'afficher.',
     'Settings saved.' => 'Paramètres enregistrés.',
     'Could not save settings.' => 'Impossible d\'enregistrer les paramètres.',
     'Icon set saved.' => 'Jeu d\'icônes enregistré.',
@@ -110,6 +116,13 @@ return [
     'User does not have permission to refresh icons.' => 'L\'utilisateur n\'a pas la permission d\'actualiser les icônes.',
 
     // Validation messages
+    'Enter a valid folder name.' => 'Saisissez un nom de dossier valide.',
+    'Selected volume not found.' => 'Le volume sélectionné est introuvable.',
+    'Select a volume before choosing a folder.' => 'Sélectionnez un volume avant de choisir un dossier.',
+    'Select a folder in the selected volume.' => 'Sélectionnez un dossier dans le volume sélectionné.',
+    'Select a valid SVG source.' => 'Sélectionnez un emplacement SVG valide.',
+    'Select an asset folder within the configured root folder.' => 'Sélectionnez un dossier de ressources dans le dossier racine configuré.',
+    'The asset volume and main folder cannot be changed for this icon set.' => 'Le volume de ressources et le dossier principal ne peuvent pas être modifiés pour ce jeu d\'icônes.',
     'Handle must be unique.' => 'Le handle doit être unique.',
     'Icon file not found: {path}' => 'Fichier d\'icône introuvable : {path}',
     'Environment variables are not allowed for this path.' => 'Les variables d\'environnement ne sont pas autorisées pour ce chemin.',
@@ -121,9 +134,14 @@ return [
     'Path cannot use @web or @webroot because those are web-accessible.' => 'Le chemin ne peut pas utiliser @web ou @webroot, car ils sont accessibles depuis le web.',
 
     // Settings: General
+    'Icon Sets Volume' => 'Volume des icônes',
+    'Main Folder' => 'Dossier principal',
+    'No asset volume' => 'Aucun volume de ressources',
+    'Volume Root' => 'Racine du volume',
+    'Choose a volume for new asset-based icon sets. Local file sets keep using the Icon Sets Path.' => 'Choisissez un volume pour les nouveaux jeux d\'icônes basés sur des ressources. Les jeux de fichiers locaux continuent d\'utiliser le chemin des icônes.',
+    'Choose the main folder for new icon sets. Create a folder in Craft\'s Assets area if needed. Existing sets keep their saved location.' => 'Choisissez le dossier principal des nouveaux jeux d\'icônes. Si nécessaire, créez un dossier dans la section Ressources de Craft. Les jeux existants conservent leur emplacement enregistré.',
     'General Settings' => 'Paramètres généraux',
     'Icon Sets Path' => 'Chemin des icônes',
-    'Icon Sets Location:' => 'Emplacement des icônes :',
     'Provide the full path to your icon files. Also supports aliases.' => 'Fournissez le chemin complet vers vos fichiers d\'icônes. Les alias sont également pris en charge.',
     'Use Craft path aliases: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code>, or <code>@webroot/dist/assets/icons</code>. Environment variables like <code>$ENV_VAR</code> are supported when they resolve inside those roots.' => 'Utilisez les alias de chemin Craft : <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code> ou <code>@webroot/dist/assets/icons</code>. Les variables d\'environnement comme <code>$ENV_VAR</code> sont prises en charge lorsqu\'elles se résolvent à l\'intérieur de ces racines.',
 
@@ -164,6 +182,14 @@ return [
     'Manage Icon Sets' => 'Gérer les jeux d\'icônes',
 
     // Icon Sets: Edit
+    'Folder Setup' => 'Choix du dossier',
+    'Use an existing folder' => 'Utiliser un dossier existant',
+    'Create a new folder' => 'Créer un nouveau dossier',
+    'Parent Folder' => 'Dossier parent',
+    'Folder Name' => 'Nom du dossier',
+    'The folder will be created when you save this icon set.' => 'Le dossier sera créé lorsque vous enregistrerez ce jeu d\'icônes.',
+    'Icon Sets Location:' => 'Emplacement des icônes :',
+    'Configure a default asset volume and folder in Settings before using this source.' => 'Configurez un volume de ressources et un dossier par défaut dans les paramètres avant d\'utiliser cet emplacement.',
     'Are you sure you want to delete this icon set?' => 'Voulez-vous vraiment supprimer ce jeu d\'icônes ?',
     'Choose a type' => 'Choisir un type',
     'What this icon set will be called in the control panel.' => 'Le nom sous lequel ce jeu d\'icônes apparaîtra dans le panneau de contrôle.',
@@ -301,6 +327,7 @@ return [
     'Refresh All Icons' => 'Actualiser toutes les icônes',
 
     // Config overrides
+    'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.' => 'Ce paramètre est remplacé par le paramètre <code>{setting}</code> dans <code>config/{handle}.php</code>.',
     'This is being overridden by the <code>iconSetsPath</code> setting in the <code>config/icon-manager.php</code> file.' => 'Ce paramètre est remplacé par le paramètre <code>iconSetsPath</code> dans le fichier <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>enableCache</code> setting in the <code>config/icon-manager.php</code> file.' => 'Ce paramètre est remplacé par le paramètre <code>enableCache</code> dans le fichier <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>cacheDuration</code> setting in the <code>config/icon-manager.php</code> file.' => 'Ce paramètre est remplacé par le paramètre <code>cacheDuration</code> dans le fichier <code>config/icon-manager.php</code>.',

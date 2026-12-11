@@ -146,6 +146,9 @@
         <div id="svg-folder-settings" class="{% if iconSet.type != 'svg-folder' %}hidden{% endif %}">
             <h2>{{ 'SVG Folder Settings'|t('icon-manager') }}</h2>
 
+            {% include 'icon-manager/_components/_asset-source' %}
+
+            <div id="filesystem-source-fields" class="{{ (iconSet.settings.source ?? 'filesystem') == 'asset-volume' ? 'hidden' : '' }}">
             {{ forms.selectField({
                 label: 'Folder'|t('icon-manager'),
                 instructions: 'Select the folder where your SVG icons exist. This is relative to your Icons Path setting.'|t('icon-manager'),
@@ -155,6 +158,8 @@
                 options: availableFolders,
                 required: false,
             }) }}
+
+            </div>
 
             {{ forms.lightswitchField({
                 label: 'Include Subfolders'|t('icon-manager'),
@@ -339,6 +344,8 @@
             </div>
         </div>
     </div>
+
+    {% include 'icon-manager/_components/_source-location' %}
 
     {% include 'lindemannrock-base/_components/plugin-credit' %}
 

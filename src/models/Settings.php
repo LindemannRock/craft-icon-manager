@@ -19,6 +19,7 @@ use lindemannrock\base\traits\SettingsConfigTrait;
 use lindemannrock\base\traits\SettingsDisplayNameTrait;
 use lindemannrock\base\traits\SettingsPersistenceTrait;
 use lindemannrock\base\validators\StoragePathValidator;
+use lindemannrock\base\validators\StorageVolumeValidator;
 use lindemannrock\logginglibrary\traits\LoggingTrait;
 
 /**
@@ -57,14 +58,17 @@ class Settings extends Model
     public string $iconSetsPath = '@root/icons';
 
     /**
-     * @var string|null Optional asset volume UID for icon set sources
-     *
-     * Reserved for editor-managed (uploaded) icon sets. Not yet surfaced in the
-     * Control Panel — the per-set volume source is wired up in a later release.
+     * @var string|null Default asset volume UID for new volume-backed icon sets
      *
      * @since 5.16.0
      */
     public ?string $iconSetsVolumeUid = null;
+
+    /**
+     * @var string|null Default main folder UID; null uses the selected volume root
+     * @since 5.18.0
+     */
+    public ?string $iconSetsFolderUid = null;
 
     /**
      * @var bool Whether to enable icon caching
@@ -119,7 +123,12 @@ class Settings extends Model
                 'preventWebroot' => false,
                 'requireAlias' => true,
             ],
-            [['iconSetsVolumeUid'], 'safe'],
+            [['iconSetsVolumeUid', 'iconSetsFolderUid'], 'filter', 'filter' => static fn($value) => trim((string)$value) ?: null],
+            [['iconSetsVolumeUid', 'iconSetsFolderUid'], 'string', 'max' => 255],
+            ['iconSetsVolumeUid', StorageVolumeValidator::class, 'translationCategory' => static::pluginHandle(), 'preventLocalWebroot' => false, 'requireLocal' => false],
+            [['iconSetsVolumeUid', 'iconSetsFolderUid'], function(string $attribute): void {
+                $this->validateAssetFolder($attribute);
+            }, 'skipOnEmpty' => false],
             [['enableCache'], 'boolean'],
             [['cacheDuration'], 'integer', 'min' => 60, 'max' => 604800],
             [['cacheStorageMethod'], 'in', 'range' => ['file', 'redis', 'craft']],
@@ -134,6 +143,8 @@ class Settings extends Model
     {
         return array_merge([
             'iconSetsPath' => Craft::t('icon-manager', 'Icon Sets Path'),
+            'iconSetsVolumeUid' => Craft::t('icon-manager', 'Icon Sets Volume'),
+            'iconSetsFolderUid' => Craft::t('icon-manager', 'Main Folder'),
             'enabledIconTypes' => Craft::t('icon-manager', 'Icon Types'),
             'enableCache' => Craft::t('icon-manager', 'Enable Cache'),
             'cacheDuration' => Craft::t('icon-manager', 'Cache Duration'),
@@ -166,6 +177,24 @@ class Settings extends Model
     public function getResolvedIconSetsPath(): string
     {
         return StoragePathHelper::resolve($this->iconSetsPath);
+    }
+
+    private function validateAssetFolder(string $attribute): void
+    {
+        if (!$this->iconSetsFolderUid) {
+            return;
+        }
+
+        if (!$this->iconSetsVolumeUid) {
+            $this->addError($attribute, Craft::t('icon-manager', 'Select a volume before choosing a folder.'));
+            return;
+        }
+
+        $volume = Craft::$app->getVolumes()->getVolumeByUid($this->iconSetsVolumeUid);
+        $folder = Craft::$app->getAssets()->getFolderByUid($this->iconSetsFolderUid);
+        if (!$volume || !$folder || (int)$folder->volumeId !== (int)$volume->id) {
+            $this->addError($attribute, Craft::t('icon-manager', 'Select a folder in the selected volume.'));
+        }
     }
 
     // =========================================================================

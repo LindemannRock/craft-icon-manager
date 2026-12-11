@@ -89,6 +89,7 @@ class IconSet extends Model
             [['enabled'], 'boolean'],
             [['sortOrder'], 'integer'],
             [['settings'], 'safe'],
+            [['settings'], 'validateSourceSettings'],
         ];
     }
 
@@ -150,6 +151,10 @@ class IconSet extends Model
     {
         return match ($this->type) {
             'svg-folder' => [
+                'source' => $this->getSource(),
+                'volumeUid' => $this->settings['volumeUid'] ?? null,
+                'folderUid' => $this->settings['folderUid'] ?? null,
+                'rootFolderUid' => $this->settings['rootFolderUid'] ?? null,
                 'folder' => $this->settings['folder'] ?? '',
                 'includeSubfolders' => $this->settings['includeSubfolders'] ?? false,
             ],
@@ -169,6 +174,46 @@ class IconSet extends Model
         };
     }
     
+    /**
+     * Get the SVG folder source; older sets use the filesystem.
+     *
+     * @since 5.18.0
+     */
+    public function getSource(): string
+    {
+        $source = $this->settings['source'] ?? 'filesystem';
+        return is_string($source) ? $source : '';
+    }
+
+    /** @since 5.18.0 */
+    public function isAssetVolumeSource(): bool
+    {
+        return $this->type === 'svg-folder' && $this->getSource() === 'asset-volume';
+    }
+
+    /** @since 5.18.0 */
+    public function isFilesystemSource(): bool
+    {
+        return $this->type === 'svg-folder' && $this->getSource() === 'filesystem';
+    }
+
+    /**
+     * Validate the source and the explicitly saved asset-folder boundary.
+     *
+     * @since 5.18.0
+     */
+    public function validateSourceSettings(string $attribute): void
+    {
+        if ($this->type !== 'svg-folder') {
+            return;
+        }
+        if (!in_array($this->getSource(), ['filesystem', 'asset-volume'], true)) {
+            $this->addError($attribute, Craft::t('icon-manager', 'Select a valid SVG source.'));
+        } elseif ($this->isAssetVolumeSource() && IconManager::getInstance()->assetSources->getBoundFolder($this) === null) {
+            $this->addError($attribute, Craft::t('icon-manager', 'Select an asset folder within the configured root folder.'));
+        }
+    }
+
     /**
      * Get available folders from the icon sets path
      *

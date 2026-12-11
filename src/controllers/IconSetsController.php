@@ -9,11 +9,16 @@
 namespace lindemannrock\iconmanager\controllers;
 
 use Craft;
+use craft\helpers\Assets;
+use craft\models\VolumeFolder;
 use craft\web\Controller;
 use lindemannrock\base\helpers\CpNavHelper;
+use lindemannrock\base\helpers\SlugHandleHelper;
 use lindemannrock\iconmanager\IconManager;
 use lindemannrock\iconmanager\models\IconSet;
+use lindemannrock\iconmanager\records\IconSetRecord;
 use lindemannrock\logginglibrary\traits\LoggingTrait;
+use yii\base\UserException;
 use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
@@ -242,7 +247,7 @@ class IconSetsController extends Controller
      * @param IconSet|null $iconSet
      * @return Response
      */
-    public function actionEdit(?int $iconSetId = null, ?IconSet $iconSet = null): Response
+    public function actionEdit(?int $iconSetId = null, ?IconSet $iconSet = null, string $assetFolderMode = 'existing', string $assetFolderName = ''): Response
     {
         // If we have an icon set passed (from save redirect), use it
         if ($iconSet === null) {
@@ -257,10 +262,21 @@ class IconSetsController extends Controller
             }
         }
 
+        if ($iconSet->id) {
+            $storedSet = IconManager::getInstance()->iconSets->getIconSetById($iconSet->id, true);
+            if ($storedSet) {
+                $this->_requireAssetManagement($storedSet);
+            }
+        }
+
         $templateVars = [
             'iconSet' => $iconSet,
+            'assetSource' => $this->_assetSourceContext($iconSet),
+            'assetFolderMode' => $assetFolderMode,
+            'assetFolderName' => $assetFolderName,
             'isNew' => !$iconSet->id,
             'availableFolders' => $iconSet->getAvailableFolders(),
+            'localRoot' => IconManager::getInstance()->getSettings()->getResolvedIconSetsPath(),
             'availableFonts' => \lindemannrock\iconmanager\iconsets\WebFont::getAvailableFonts(),
             'availableSprites' => \lindemannrock\iconmanager\iconsets\SvgSprite::getAvailableSprites(),
         ];
@@ -284,6 +300,11 @@ class IconSetsController extends Controller
 
         $request = Craft::$app->getRequest();
         $iconSetId = $request->getBodyParam('iconSetId');
+        $assetFolderMode = $request->getBodyParam('assetFolderMode', 'existing');
+        $assetFolderName = $request->getBodyParam('assetFolderName', '');
+        if (!in_array($assetFolderMode, ['existing', 'new'], true) || !is_string($assetFolderName)) {
+            throw new \yii\web\BadRequestHttpException('Invalid folder setup payload.');
+        }
 
         if ($iconSetId) {
             $iconSet = IconManager::getInstance()->iconSets->getIconSetById($iconSetId);
@@ -294,6 +315,13 @@ class IconSetsController extends Controller
             $iconSet = new IconSet();
         }
 
+        $this->_requireAssetManagement($iconSet);
+
+        // Keep the persisted binding separate from submitted settings and cached models.
+        $previousType = $iconSet->type;
+        $previousSettings = $iconSet->settings;
+        $iconSet = clone $iconSet;
+
         // Populate model
         $iconSet->name = $request->getBodyParam('name');
         $iconSet->handle = $request->getBodyParam('handle');
@@ -302,12 +330,19 @@ class IconSetsController extends Controller
         
         // Get settings and ensure proper types
         $settings = $request->getBodyParam('settings', []);
+        if (!is_array($settings)) {
+            throw new \yii\web\BadRequestHttpException('Invalid settings payload.');
+        }
 
         // Convert includeSubfolders to boolean
         if (isset($settings['includeSubfolders'])) {
             $settings['includeSubfolders'] = (bool)$settings['includeSubfolders'];
         }
         
+        if (isset($settings['folder']) && !is_string($settings['folder'])) {
+            throw new \yii\web\BadRequestHttpException('Invalid folder payload.');
+        }
+
         // Normalize folder path - ensure it has a leading slash if not empty
         if (isset($settings['folder']) && $settings['folder'] !== '') {
             $settings['folder'] = '/' . ltrim($settings['folder'], '/');
@@ -315,20 +350,104 @@ class IconSetsController extends Controller
         
         $iconSet->settings = $settings;
 
-        // Save
-        if (!IconManager::getInstance()->iconSets->saveIconSet($iconSet)) {
-            Craft::$app->getSession()->setError(Craft::t('icon-manager', 'Couldn\'t save icon set.'));
+        $plugin = IconManager::getInstance();
+        if (!$this->_validateAssetSource($iconSet, $previousType, $previousSettings)) {
+            return $this->_failedSave($iconSet, $assetFolderMode, $assetFolderName);
+        }
 
-            Craft::$app->getUrlManager()->setRouteParams([
-                'iconSet' => $iconSet,
-            ]);
+        $createdFolder = null;
+        if ($assetFolderMode === 'new') {
+            // The parent is validated as the temporary binding before any filesystem write.
+            $iconSet->handle = SlugHandleHelper::normalizeSlug($iconSet->handle, (string)$iconSet->name);
+            if (!$iconSet->id && $iconSet->handle !== '') {
+                $iconSet->handle = SlugHandleHelper::makeUnique(IconSetRecord::tableName(), 'handle', $iconSet->handle);
+            }
+            if (!$iconSet->validate()) {
+                return $this->_failedSave($iconSet, $assetFolderMode, $assetFolderName);
+            }
+            $createdFolder = $this->_createAssetFolder($iconSet, $assetFolderName);
+            if (!$createdFolder) {
+                return $this->_failedSave($iconSet, $assetFolderMode, $assetFolderName);
+            }
+            // Craft's folder record is committed before the separate icon-set transaction.
+            // Keep it selected on a failed save, so retries do not create it twice.
+            $iconSet->settings['folderUid'] = $createdFolder->uid;
+            $assetFolderMode = 'existing';
+        }
 
-            return null;
+        $originalId = $iconSet->id;
+        try {
+            $saved = $plugin->iconSets->saveIconSet($iconSet);
+        } catch (\Throwable $error) {
+            if (!$createdFolder) {
+                throw $error;
+            }
+            $plugin->iconSets->clearCache();
+            $persisted = $iconSet->id ? $plugin->iconSets->getIconSetById($iconSet->id, true) : null;
+            // Post-commit cache/logging failures must not masquerade as a rolled-back save.
+            $saved = $persisted && ($persisted->settings['folderUid'] ?? null) === $createdFolder->uid;
+            if (!$saved) {
+                $iconSet->id = $originalId;
+                $plugin->iconSets->clearCache();
+            }
+        }
+        if (!$saved) {
+            return $this->_failedSave($iconSet, $assetFolderMode, $assetFolderName);
         }
 
         Craft::$app->getSession()->setNotice(Craft::t('icon-manager', 'Icon set saved.'));
 
         return $this->redirectToPostedUrl($iconSet);
+    }
+
+    private function _failedSave(IconSet $iconSet, string $mode, string $name): null
+    {
+        Craft::$app->getSession()->setError(Craft::t('icon-manager', 'Couldn\'t save icon set.'));
+        Craft::$app->getUrlManager()->setRouteParams([
+            'iconSet' => $iconSet,
+            'assetFolderMode' => $mode,
+            'assetFolderName' => $name,
+        ]);
+        return null;
+    }
+
+    private function _createAssetFolder(IconSet $iconSet, string $name): ?VolumeFolder
+    {
+        if (!$iconSet->isAssetVolumeSource()) {
+            $iconSet->addError('settings', Craft::t('icon-manager', 'Select a valid SVG source.'));
+            return null;
+        }
+        $volumeUid = $iconSet->settings['volumeUid'];
+        if (!Craft::$app->getUser()->checkPermission('createFolders:' . $volumeUid)) {
+            $iconSet->addError('settings', Craft::t('icon-manager', 'You do not have permission to create folders in this volume.'));
+            return null;
+        }
+        $normalizedName = Assets::prepareAssetName($name, false);
+        if (trim($name) === '' || in_array(trim($name), ['.', '..'], true) ||
+            preg_match('~[/\\\\\x00-\x1f\x7f]~', $name) ||
+            $normalizedName === '' || in_array($normalizedName, ['.', '..'], true) ||
+            preg_match('~[/\\\\\x00-\x1f\x7f]~', $normalizedName)) {
+            $iconSet->addError('assetFolderName', Craft::t('icon-manager', 'Enter a valid folder name.'));
+            return null;
+        }
+        $parent = IconManager::getInstance()->assetSources->getBoundFolder($iconSet);
+        if (!$parent) {
+            $iconSet->addError('settings', Craft::t('icon-manager', 'Select an asset folder within the configured root folder.'));
+            return null;
+        }
+        $folder = new VolumeFolder([
+            'name' => $normalizedName,
+            'parentId' => $parent->id,
+            'volumeId' => $parent->volumeId,
+            'path' => $parent->path . $normalizedName . '/',
+        ]);
+        try {
+            Craft::$app->getAssets()->createFolder($folder);
+        } catch (\Throwable $error) {
+            $iconSet->addError('assetFolderName', $error instanceof UserException ? $error->getMessage() : Craft::t('icon-manager', 'Could not create folder.'));
+            return null;
+        }
+        return $folder;
     }
 
     /**
@@ -451,6 +570,108 @@ class IconSetsController extends Controller
     }
 
     /**
+     * Build the asset source form from a persisted binding or current defaults.
+     * Submitted values never define the volume or the allowed root.
+     *
+     * @return array<string, mixed>
+     */
+    private function _assetSourceContext(IconSet $iconSet): array
+    {
+        $plugin = IconManager::getInstance();
+        $stored = $iconSet->id ? $plugin->iconSets->getIconSetById($iconSet->id, true) : null;
+        $hasBinding = $stored && $stored->type === 'svg-folder' && ($stored->settings['source'] ?? 'filesystem') === 'asset-volume';
+        $volumeUid = $hasBinding ? ($stored->settings['volumeUid'] ?? '') : ($plugin->getSettings()->iconSetsVolumeUid ?? '');
+        $rootUid = $hasBinding ? ($stored->settings['rootFolderUid'] ?? '') : ($plugin->getSettings()->iconSetsFolderUid ?? '');
+        $root = $volumeUid !== '' ? $plugin->assetSources->resolveFolder($volumeUid, $rootUid) : null;
+        $canManage = $volumeUid !== '' && $plugin->assetSources->canManageVolume($volumeUid);
+        $volume = $volumeUid !== '' ? Craft::$app->getVolumes()->getVolumeByUid($volumeUid) : null;
+        $folders = $canManage && $root ? $plugin->assetSources->getFolderOptions($volumeUid, $root->uid) : [];
+
+        $selectedFolder = $iconSet->settings['folderUid'] ?? ($hasBinding ? ($stored->settings['folderUid'] ?? '') : ($root?->uid ?? ''));
+
+        return [
+            'volumeUid' => $volumeUid,
+            'volumeName' => $canManage ? ($volume->name ?? '') : '',
+            'rootFolderUid' => $root?->uid ?? $rootUid,
+            'folderUid' => is_string($selectedFolder) ? $selectedFolder : '',
+            'folders' => $folders,
+            'available' => $canManage && $root !== null,
+            'hasBinding' => $hasBinding,
+            'canCreate' => $canManage && $root !== null && Craft::$app->getUser()->checkPermission('createFolders:' . $volumeUid),
+        ];
+    }
+
+    /**
+     * Bind a submitted folder to the server-owned root before the service validates and saves.
+     *
+     * @param array<string, mixed> $previousSettings
+     */
+    private function _validateAssetSource(IconSet $iconSet, ?string $previousType, array $previousSettings): bool
+    {
+        if ($iconSet->type !== 'svg-folder') {
+            return true;
+        }
+
+        $settings = $iconSet->settings;
+        $source = $settings['source'] ?? ($previousType === 'svg-folder' ? ($previousSettings['source'] ?? 'filesystem') : 'filesystem');
+        if (!in_array($source, ['filesystem', 'asset-volume'], true)) {
+            $iconSet->addError('settings', Craft::t('icon-manager', 'Select a valid SVG source.'));
+            return false;
+        }
+        $settings['source'] = $source;
+        $hadBinding = $previousType === 'svg-folder' && ($previousSettings['source'] ?? 'filesystem') === 'asset-volume';
+        if ($hadBinding && !IconManager::getInstance()->assetSources->canManageVolume($previousSettings['volumeUid'] ?? '')) {
+            $iconSet->addError('settings', Craft::t('icon-manager', 'You do not have permission to use this volume.'));
+            return false;
+        }
+        if ($source === 'filesystem') {
+            unset($settings['volumeUid'], $settings['rootFolderUid'], $settings['folderUid']);
+            $iconSet->settings = $settings;
+            return true;
+        }
+
+        $plugin = IconManager::getInstance();
+        $volumeUid = $hadBinding ? ($previousSettings['volumeUid'] ?? '') : ($plugin->getSettings()->iconSetsVolumeUid ?? '');
+        $rootUid = $hadBinding ? ($previousSettings['rootFolderUid'] ?? '') : ($plugin->getSettings()->iconSetsFolderUid ?? '');
+        $root = $volumeUid !== '' ? $plugin->assetSources->resolveFolder($volumeUid, $rootUid) : null;
+        if (!$root) {
+            $iconSet->addError('settings', Craft::t('icon-manager', 'The saved asset location is unavailable or you do not have permission to view it.'));
+            return false;
+        }
+        if (!$plugin->assetSources->canManageVolume($volumeUid)) {
+            $iconSet->addError('settings', Craft::t('icon-manager', 'You do not have permission to use this volume.'));
+            return false;
+        }
+        if ((isset($settings['volumeUid']) && $settings['volumeUid'] !== $volumeUid) ||
+            (isset($settings['rootFolderUid']) && $settings['rootFolderUid'] !== $root->uid)) {
+            $iconSet->addError('settings', Craft::t('icon-manager', 'The asset volume and main folder cannot be changed for this icon set.'));
+            return false;
+        }
+
+        $folderUid = $settings['folderUid'] ?? ($hadBinding ? ($previousSettings['folderUid'] ?? '') : $root->uid);
+        $folder = is_string($folderUid) && $folderUid !== '' ? $plugin->assetSources->resolveFolder($volumeUid, $folderUid) : null;
+        if (!$folder || !$plugin->assetSources->isWithinFolder($folder, $root)) {
+            $iconSet->addError('settings', Craft::t('icon-manager', 'Select an asset folder within the configured root folder.'));
+            return false;
+        }
+
+        unset($settings['folder']);
+        $settings['volumeUid'] = $volumeUid;
+        $settings['rootFolderUid'] = $root->uid;
+        $settings['folderUid'] = $folder->uid;
+        $iconSet->settings = $settings;
+        return true;
+    }
+
+    private function _requireAssetManagement(IconSet $iconSet): void
+    {
+        if ($iconSet->type === 'svg-folder' && ($iconSet->settings['source'] ?? 'filesystem') === 'asset-volume' &&
+            !IconManager::getInstance()->assetSources->canManageVolume($iconSet->settings['volumeUid'] ?? '')) {
+            throw new ForbiddenHttpException(Craft::t('icon-manager', 'You do not have permission to use this volume.'));
+        }
+    }
+
+    /**
      * Refresh icons for an icon set
      *
      * @return Response
@@ -466,6 +687,8 @@ class IconSetsController extends Controller
         if (!$iconSet) {
             throw new \yii\web\NotFoundHttpException(Craft::t('icon-manager', 'Icon set not found'));
         }
+
+        $this->_requireAssetManagement($iconSet);
 
         try {
             IconManager::getInstance()->icons->refreshIconsForSet($iconSet);

@@ -1,0 +1,85 @@
+{% import '_includes/forms' as forms %}
+{% set volumeOptions = [{label: 'No asset volume'|t('icon-manager'), value: ''}]|merge(assetVolumes) %}
+{% if settings.iconSetsVolumeUid and settings.iconSetsVolumeUid not in assetVolumes|column('value') %}
+    {% set volumeOptions = volumeOptions|merge([{label: 'The saved asset location is unavailable or you do not have permission to view it.'|t('icon-manager'), value: settings.iconSetsVolumeUid, disabled: true}]) %}
+{% endif %}
+<div id="asset-volume-defaults"
+    data-folders="{{ assetFoldersByVolume|json_encode|e('html_attr') }}"
+    data-selected-folder="{{ settings.iconSetsFolderUid ?? '' }}"
+    data-root-label="{{ 'Volume Root'|t('icon-manager') }}"
+    data-unavailable-label="{{ 'The saved asset location is unavailable or you do not have permission to view it.'|t('icon-manager') }}"
+    data-folder-overridden="{{ settings.isOverriddenByConfig('iconSetsFolderUid') ? '1' : '0' }}">
+    {{ forms.selectField({
+        label: 'Icon Sets Volume'|t('icon-manager'),
+        instructions: 'Choose a volume for new asset-based icon sets. Local file sets keep using the Icon Sets Path.'|t('icon-manager'),
+        id: 'iconSetsVolumeUid',
+        name: 'settings[iconSetsVolumeUid]',
+        value: settings.iconSetsVolumeUid ?? '',
+        options: volumeOptions,
+        warning: settings.isOverriddenByConfig('iconSetsVolumeUid') ? 'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.'|t('icon-manager', {setting: 'iconSetsVolumeUid', handle: 'icon-manager'})|raw : null,
+        disabled: settings.isOverriddenByConfig('iconSetsVolumeUid'),
+        errors: settings.getErrors('iconSetsVolumeUid'),
+    }) }}
+    <div id="asset-main-folder-field" class="{{ settings.iconSetsVolumeUid ? '' : 'hidden' }}">
+    {{ forms.selectField({
+        label: 'Main Folder'|t('icon-manager'),
+        instructions: "Choose the main folder for new icon sets. Create a folder in Craft's Assets area if needed. Existing sets keep their saved location."|t('icon-manager'),
+        id: 'iconSetsFolderUid',
+        name: 'settings[iconSetsFolderUid]',
+        value: settings.iconSetsFolderUid ?? '',
+        options: assetFoldersByVolume[settings.iconSetsVolumeUid ?? ''] ?? [],
+        warning: settings.isOverriddenByConfig('iconSetsFolderUid') ? 'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.'|t('icon-manager', {setting: 'iconSetsFolderUid', handle: 'icon-manager'})|raw : null,
+        disabled: settings.isOverriddenByConfig('iconSetsFolderUid'),
+        errors: settings.getErrors('iconSetsFolderUid'),
+    }) }}
+    </div>
+</div>
+
+{# prettier-ignore #}
+{% js %}
+(() => {
+	const wrapper = document.getElementById('asset-volume-defaults');
+	const volume = document.getElementById('iconSetsVolumeUid');
+	const folder = document.getElementById('iconSetsFolderUid');
+	const foldersByVolume = JSON.parse(wrapper.dataset.folders);
+	const emptyFolder = document.createElement('input');
+	emptyFolder.type = 'hidden';
+	emptyFolder.name = folder.name;
+	emptyFolder.value = '';
+	emptyFolder.disabled = true;
+	wrapper.append(emptyFolder);
+	const updateFolders = (selected = '') => {
+		document
+			.getElementById('asset-main-folder-field')
+			.classList.toggle('hidden', !volume.value);
+		const options = foldersByVolume[volume.value] || [];
+		folder.replaceChildren();
+		for (const [index, item] of options.entries()) {
+			const option = document.createElement('option');
+			option.value = index === 0 ? '' : item.value;
+			option.textContent = index === 0 ? wrapper.dataset.rootLabel : item.label;
+			folder.append(option);
+		}
+		if (selected === options[0]?.value) selected = '';
+		if (selected && !options.some((item) => item.value === selected)) {
+			const option = document.createElement('option');
+			option.value = selected;
+			option.textContent = wrapper.dataset.unavailableLabel;
+			option.disabled = true;
+			folder.append(option);
+		}
+		folder.value = selected;
+		folder.disabled = !volume.value || wrapper.dataset.folderOverridden === '1';
+		emptyFolder.disabled =
+			Boolean(volume.value) || wrapper.dataset.folderOverridden === '1';
+	};
+	updateFolders(wrapper.dataset.selectedFolder);
+	volume.addEventListener('change', () =>
+		updateFolders(
+			wrapper.dataset.folderOverridden === '1'
+				? wrapper.dataset.selectedFolder
+				: '',
+		),
+	);
+})();
+{% endjs %}

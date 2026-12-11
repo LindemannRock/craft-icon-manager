@@ -38,6 +38,8 @@ return [
     'Manage settings' => 'Administrer indstillinger',
 
     // Common
+    'Source' => 'Kilde',
+    'Asset Volume' => 'Diskenhed til filer',
     'All' => 'Alle',
     'All Types' => 'Alle typer',
     'Active' => 'Aktiv',
@@ -79,6 +81,10 @@ return [
     '{displayName} caches' => '{displayName}-caches',
 
     // Controller messages
+    'You do not have permission to create folders in this volume.' => 'Du har ikke tilladelse til at oprette mapper på denne diskenhed.',
+    'Could not create folder.' => 'Kunne ikke oprette mappen.',
+    'You do not have permission to use this volume.' => 'Du har ikke tilladelse til at bruge denne diskenhed.',
+    'The saved asset location is unavailable or you do not have permission to view it.' => 'Den gemte filplacering er ikke tilgængelig, eller du har ikke tilladelse til at se den.',
     'Settings saved.' => 'Indstillinger gemt.',
     'Could not save settings.' => 'Kunne ikke gemme indstillingerne.',
     'Icon set saved.' => 'Ikonsæt gemt.',
@@ -110,6 +116,13 @@ return [
     'User does not have permission to refresh icons.' => 'Brugeren har ikke tilladelse til at opdatere ikoner.',
 
     // Validation messages
+    'Enter a valid folder name.' => 'Indtast et gyldigt mappenavn.',
+    'Selected volume not found.' => 'Den valgte diskenhed blev ikke fundet.',
+    'Select a volume before choosing a folder.' => 'Vælg en diskenhed, før du vælger en mappe.',
+    'Select a folder in the selected volume.' => 'Vælg en mappe på den valgte diskenhed.',
+    'Select a valid SVG source.' => 'Vælg en gyldig SVG-kilde.',
+    'Select an asset folder within the configured root folder.' => 'Vælg en filmappe inden for den konfigurerede rodmappe.',
+    'The asset volume and main folder cannot be changed for this icon set.' => 'Diskenheden til filer og hovedmappen kan ikke ændres for dette ikonsæt.',
     'Handle must be unique.' => 'Handle skal være unikt.',
     'Icon file not found: {path}' => 'Ikonfil ikke fundet: {path}',
     'Environment variables are not allowed for this path.' => 'Miljøvariabler er ikke tilladt for denne sti.',
@@ -121,9 +134,14 @@ return [
     'Path cannot use @web or @webroot because those are web-accessible.' => 'Stien må ikke bruge @web eller @webroot, fordi de er tilgængelige via web.',
 
     // Settings: General
+    'Icon Sets Volume' => 'Ikondiskenhed',
+    'Main Folder' => 'Hovedmappe',
+    'No asset volume' => 'Ingen diskenhed til filer',
+    'Volume Root' => 'Diskenhedens rodmappe',
+    'Choose a volume for new asset-based icon sets. Local file sets keep using the Icon Sets Path.' => 'Vælg en diskenhed til nye ikonsæt baseret på Craft-filer. Lokale filsæt bruger fortsat Ikonsti.',
+    'Choose the main folder for new icon sets. Create a folder in Craft\'s Assets area if needed. Existing sets keep their saved location.' => 'Vælg hovedmappen til nye ikonsæt. Opret om nødvendigt en mappe under Filer i Craft. Eksisterende sæt beholder deres gemte placering.',
     'General Settings' => 'Generelle indstillinger',
     'Icon Sets Path' => 'Ikonsti',
-    'Icon Sets Location:' => 'Ikonplacering:',
     'Provide the full path to your icon files. Also supports aliases.' => 'Angiv den fulde sti til Deres ikonfiler. Understøtter også aliasser.',
     'Use Craft path aliases: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code>, or <code>@webroot/dist/assets/icons</code>. Environment variables like <code>$ENV_VAR</code> are supported when they resolve inside those roots.' => 'Brug Craft-stialiasser: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code> eller <code>@webroot/dist/assets/icons</code>. Miljøvariabler som <code>$ENV_VAR</code> understøttes, når de opløses inden for disse rødder.',
 
@@ -164,6 +182,14 @@ return [
     'Manage Icon Sets' => 'Administrer ikonsæt',
 
     // Icon Sets: Edit
+    'Folder Setup' => 'Mappeopsætning',
+    'Use an existing folder' => 'Brug en eksisterende mappe',
+    'Create a new folder' => 'Opret en ny mappe',
+    'Parent Folder' => 'Overordnet mappe',
+    'Folder Name' => 'Mappenavn',
+    'The folder will be created when you save this icon set.' => 'Mappen oprettes, når du gemmer dette ikonsæt.',
+    'Icon Sets Location:' => 'Ikonplacering:',
+    'Configure a default asset volume and folder in Settings before using this source.' => 'Konfigurer en standarddiskenhed og standardmappe til filer i Indstillinger, før du bruger denne kilde.',
     'Are you sure you want to delete this icon set?' => 'Er De sikker på, at De vil slette dette ikonsæt?',
     'Choose a type' => 'Vælg en type',
     'What this icon set will be called in the control panel.' => 'Hvad dette ikonsæt vil blive kaldt i kontrolpanelet.',
@@ -301,6 +327,7 @@ return [
     'Refresh All Icons' => 'Opdater alle ikoner',
 
     // Config overrides
+    'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.' => 'Dette tilsidesættes af indstillingen <code>{setting}</code> i <code>config/{handle}.php</code>.',
     'This is being overridden by the <code>iconSetsPath</code> setting in the <code>config/icon-manager.php</code> file.' => 'Denne indstilling tilsidesættes af <code>iconSetsPath</code> i filen <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>enableCache</code> setting in the <code>config/icon-manager.php</code> file.' => 'Denne indstilling tilsidesættes af <code>enableCache</code> i filen <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>cacheDuration</code> setting in the <code>config/icon-manager.php</code> file.' => 'Denne indstilling tilsidesættes af <code>cacheDuration</code> i filen <code>config/icon-manager.php</code>.',

@@ -38,6 +38,8 @@ return [
     'Manage settings' => 'Hantera inställningar',
 
     // Common
+    'Source' => 'Källa',
+    'Asset Volume' => 'Tillgångsvolym',
     'All' => 'Alla',
     'All Types' => 'Alla typer',
     'Active' => 'Aktiv',
@@ -79,6 +81,10 @@ return [
     '{displayName} caches' => '{displayName}-cacher',
 
     // Controller messages
+    'You do not have permission to create folders in this volume.' => 'Du har inte behörighet att skapa mappar i den här volymen.',
+    'Could not create folder.' => 'Det gick inte att skapa mappen.',
+    'You do not have permission to use this volume.' => 'Du har inte behörighet att använda den här volymen.',
+    'The saved asset location is unavailable or you do not have permission to view it.' => 'Den sparade tillgångsplatsen är inte tillgänglig eller så har du inte behörighet att visa den.',
     'Settings saved.' => 'Inställningar sparade.',
     'Could not save settings.' => 'Det gick inte att spara inställningarna.',
     'Icon set saved.' => 'Ikonuppsättningen har sparats.',
@@ -110,6 +116,13 @@ return [
     'User does not have permission to refresh icons.' => 'Användaren har inte behörighet att uppdatera ikoner.',
 
     // Validation messages
+    'Enter a valid folder name.' => 'Ange ett giltigt mappnamn.',
+    'Selected volume not found.' => 'Den valda volymen hittades inte.',
+    'Select a volume before choosing a folder.' => 'Välj en volym innan du väljer en mapp.',
+    'Select a folder in the selected volume.' => 'Välj en mapp i den valda volymen.',
+    'Select a valid SVG source.' => 'Välj en giltig SVG-källa.',
+    'Select an asset folder within the configured root folder.' => 'Välj en tillgångsmapp inom den konfigurerade rotmappen.',
+    'The asset volume and main folder cannot be changed for this icon set.' => 'Tillgångsvolymen och huvudmappen kan inte ändras för den här ikonuppsättningen.',
     'Handle must be unique.' => 'Handle måste vara unikt.',
     'Icon file not found: {path}' => 'Ikonfilen hittades inte: {path}',
     'Environment variables are not allowed for this path.' => 'Miljövariabler är inte tillåtna för den här sökvägen.',
@@ -121,9 +134,14 @@ return [
     'Path cannot use @web or @webroot because those are web-accessible.' => 'Sökvägen får inte använda @web eller @webroot eftersom de är webbtillgängliga.',
 
     // Settings: General
+    'Icon Sets Volume' => 'Ikonvolym',
+    'Main Folder' => 'Huvudmapp',
+    'No asset volume' => 'Ingen tillgångsvolym',
+    'Volume Root' => 'Volymrot',
+    'Choose a volume for new asset-based icon sets. Local file sets keep using the Icon Sets Path.' => 'Välj en volym för nya tillgångsbaserade ikonuppsättningar. Lokala filuppsättningar fortsätter att använda Ikonsökväg.',
+    'Choose the main folder for new icon sets. Create a folder in Craft\'s Assets area if needed. Existing sets keep their saved location.' => 'Välj huvudmapp för nya ikonuppsättningar. Skapa vid behov en mapp under Tillgångar i Craft. Befintliga uppsättningar behåller sin sparade plats.',
     'General Settings' => 'Allmänna inställningar',
     'Icon Sets Path' => 'Ikonsökväg',
-    'Icon Sets Location:' => 'Ikonplats:',
     'Provide the full path to your icon files. Also supports aliases.' => 'Ange den fullständiga sökvägen till dina ikonfiler. Stödjer även alias.',
     'Use Craft path aliases: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code>, or <code>@webroot/dist/assets/icons</code>. Environment variables like <code>$ENV_VAR</code> are supported when they resolve inside those roots.' => 'Använd Craft-sökvägsalias: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code> eller <code>@webroot/dist/assets/icons</code>. Miljövariabler som <code>$ENV_VAR</code> stöds när de löses inom dessa rötter.',
 
@@ -164,6 +182,14 @@ return [
     'Manage Icon Sets' => 'Hantera ikonuppsättningar',
 
     // Icon Sets: Edit
+    'Folder Setup' => 'Mappinställningar',
+    'Use an existing folder' => 'Använd en befintlig mapp',
+    'Create a new folder' => 'Skapa en ny mapp',
+    'Parent Folder' => 'Överordnad mapp',
+    'Folder Name' => 'Mappnamn',
+    'The folder will be created when you save this icon set.' => 'Mappen skapas när du sparar den här ikonuppsättningen.',
+    'Icon Sets Location:' => 'Ikonplats:',
+    'Configure a default asset volume and folder in Settings before using this source.' => 'Konfigurera en standardvolym och standardmapp för tillgångar i Inställningar innan du använder den här källan.',
     'Are you sure you want to delete this icon set?' => 'Är du säker på att du vill ta bort den här ikonuppsättningen?',
     'Choose a type' => 'Välj en typ',
     'What this icon set will be called in the control panel.' => 'Vad den här ikonuppsättningen kommer att heta i kontrollpanelen.',
@@ -301,6 +327,7 @@ return [
     'Refresh All Icons' => 'Uppdatera alla ikoner',
 
     // Config overrides
+    'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.' => 'Det här åsidosätts av inställningen <code>{setting}</code> i <code>config/{handle}.php</code>.',
     'This is being overridden by the <code>iconSetsPath</code> setting in the <code>config/icon-manager.php</code> file.' => 'Den här inställningen åsidosätts av <code>iconSetsPath</code> i filen <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>enableCache</code> setting in the <code>config/icon-manager.php</code> file.' => 'Den här inställningen åsidosätts av <code>enableCache</code> i filen <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>cacheDuration</code> setting in the <code>config/icon-manager.php</code> file.' => 'Den här inställningen åsidosätts av <code>cacheDuration</code> i filen <code>config/icon-manager.php</code>.',

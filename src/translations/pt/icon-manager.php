@@ -38,6 +38,8 @@ return [
     'Manage settings' => 'Gerir definições',
 
     // Common
+    'Source' => 'Origem',
+    'Asset Volume' => 'Volume de ficheiros',
     'All' => 'Todos',
     'All Types' => 'Todos os tipos',
     'Active' => 'Ativo',
@@ -79,6 +81,10 @@ return [
     '{displayName} caches' => 'Caches de {displayName}',
 
     // Controller messages
+    'You do not have permission to create folders in this volume.' => 'Não tem permissão para criar pastas neste volume.',
+    'Could not create folder.' => 'Não foi possível criar a pasta.',
+    'You do not have permission to use this volume.' => 'Não tem permissão para utilizar este volume.',
+    'The saved asset location is unavailable or you do not have permission to view it.' => 'A localização guardada dos ficheiros não está disponível ou não tem permissão para a ver.',
     'Settings saved.' => 'Definições guardadas.',
     'Could not save settings.' => 'Não foi possível guardar as definições.',
     'Icon set saved.' => 'Conjunto de ícones guardado.',
@@ -110,6 +116,13 @@ return [
     'User does not have permission to refresh icons.' => 'O utilizador não tem permissão para atualizar os ícones.',
 
     // Validation messages
+    'Enter a valid folder name.' => 'Introduza um nome de pasta válido.',
+    'Selected volume not found.' => 'O volume selecionado não foi encontrado.',
+    'Select a volume before choosing a folder.' => 'Selecione um volume antes de escolher uma pasta.',
+    'Select a folder in the selected volume.' => 'Selecione uma pasta no volume selecionado.',
+    'Select a valid SVG source.' => 'Selecione uma origem SVG válida.',
+    'Select an asset folder within the configured root folder.' => 'Selecione uma pasta de ficheiros dentro da pasta raiz configurada.',
+    'The asset volume and main folder cannot be changed for this icon set.' => 'O volume de ficheiros e a pasta principal não podem ser alterados para este conjunto de ícones.',
     'Handle must be unique.' => 'O identificador deve ser único.',
     'Icon file not found: {path}' => 'Ficheiro de ícone não encontrado: {path}',
     'Environment variables are not allowed for this path.' => 'As variáveis de ambiente não são permitidas para este caminho.',
@@ -121,9 +134,14 @@ return [
     'Path cannot use @web or @webroot because those are web-accessible.' => 'O caminho não pode usar @web ou @webroot porque são acessíveis pela web.',
 
     // Settings: General
+    'Icon Sets Volume' => 'Volume dos ícones',
+    'Main Folder' => 'Pasta principal',
+    'No asset volume' => 'Sem volume de ficheiros',
+    'Volume Root' => 'Raiz do volume',
+    'Choose a volume for new asset-based icon sets. Local file sets keep using the Icon Sets Path.' => 'Escolha um volume para novos conjuntos de ícones baseados em ficheiros do Craft. Os conjuntos de ficheiros locais continuam a utilizar o Caminho dos ícones.',
+    'Choose the main folder for new icon sets. Create a folder in Craft\'s Assets area if needed. Existing sets keep their saved location.' => 'Escolha a pasta principal para os novos conjuntos de ícones. Se necessário, crie uma pasta na área de ficheiros do Craft. Os conjuntos existentes mantêm a localização guardada.',
     'General Settings' => 'Definições gerais',
     'Icon Sets Path' => 'Caminho dos ícones',
-    'Icon Sets Location:' => 'Localização dos ícones:',
     'Provide the full path to your icon files. Also supports aliases.' => 'Forneça o caminho completo para os seus ficheiros de ícones. Também suporta aliases.',
     'Use Craft path aliases: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code>, or <code>@webroot/dist/assets/icons</code>. Environment variables like <code>$ENV_VAR</code> are supported when they resolve inside those roots.' => 'Use aliases de caminho do Craft: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code> ou <code>@webroot/dist/assets/icons</code>. Variáveis de ambiente como <code>$ENV_VAR</code> são suportadas quando resolvem dentro dessas raízes.',
 
@@ -164,6 +182,14 @@ return [
     'Manage Icon Sets' => 'Gerir conjuntos de ícones',
 
     // Icon Sets: Edit
+    'Folder Setup' => 'Configuração da pasta',
+    'Use an existing folder' => 'Utilizar uma pasta existente',
+    'Create a new folder' => 'Criar uma nova pasta',
+    'Parent Folder' => 'Pasta superior',
+    'Folder Name' => 'Nome da pasta',
+    'The folder will be created when you save this icon set.' => 'A pasta será criada quando guardar este conjunto de ícones.',
+    'Icon Sets Location:' => 'Localização dos ícones:',
+    'Configure a default asset volume and folder in Settings before using this source.' => 'Configure um volume de ficheiros e uma pasta predefinidos nas Definições antes de utilizar esta origem.',
     'Are you sure you want to delete this icon set?' => 'Eliminar este conjunto de ícones?',
     'Choose a type' => 'Escolher um tipo',
     'What this icon set will be called in the control panel.' => 'Como este conjunto de ícones será designado no painel de controlo.',
@@ -301,6 +327,7 @@ return [
     'Refresh All Icons' => 'Atualizar todos os ícones',
 
     // Config overrides
+    'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.' => 'Este valor está a ser substituído pela configuração <code>{setting}</code> em <code>config/{handle}.php</code>.',
     'This is being overridden by the <code>iconSetsPath</code> setting in the <code>config/icon-manager.php</code> file.' => 'Esta definição está a ser substituída por <code>iconSetsPath</code> no ficheiro <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>enableCache</code> setting in the <code>config/icon-manager.php</code> file.' => 'Esta definição está a ser substituída por <code>enableCache</code> no ficheiro <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>cacheDuration</code> setting in the <code>config/icon-manager.php</code> file.' => 'Esta definição está a ser substituída por <code>cacheDuration</code> no ficheiro <code>config/icon-manager.php</code>.',

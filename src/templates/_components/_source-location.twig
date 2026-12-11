@@ -1,0 +1,99 @@
+{% set initialLocation = {
+    type: iconSet.type,
+    folder: (iconSet.settings.folder ?? '')|trim('/', 'left'),
+    sprite: iconSet.settings.spriteFile ?? '',
+    font: iconSet.settings.fontFile ?? '',
+} %}
+<div id="icon-source-location" data-local-root="{{ localRoot|e('html_attr') }}"
+    data-volume-name="{{ assetSource.available ? assetSource.volumeName|e('html_attr') : '' }}"
+    data-initial="{{ initialLocation|json_encode|e('html_attr') }}">
+    {% include 'lindemannrock-base/_components/info-box' with {
+        boxId: 'icon-source-location-box',
+        hidden: true,
+        message: '<strong>' ~ 'Icon Sets Location:'|t('icon-manager') ~ '</strong> <code id="icon-source-location-value"></code>',
+    } only %}
+</div>
+
+{# prettier-ignore #}
+{% js %}
+(() => {
+	const wrapper = document.getElementById('icon-source-location');
+	const box = document.getElementById('icon-source-location-box');
+	const location = document.getElementById('icon-source-location-value');
+	const type = document.getElementById('type');
+	const source = document.getElementById('settings-source');
+	const initial = JSON.parse(wrapper.dataset.initial);
+	const localFields = {
+		'svg-folder': ['settings-folder', 'folder'],
+		'svg-sprite': ['settings-spriteFile', 'sprite'],
+		'web-font': ['settings-fontFile', 'font'],
+	};
+	const updateLocation = (firstRender = false) => {
+		let value = '';
+		if (type.value === 'svg-folder' && source.value === 'asset-volume') {
+			const selected =
+				document.getElementById('settings-folderUid')?.selectedOptions[0];
+			if (
+				wrapper.dataset.volumeName &&
+				selected?.dataset.id &&
+				!selected.disabled
+			) {
+				let path = selected.dataset.path.replace(/^\/+|\/+$/g, '');
+				const isNew =
+					document.getElementById('asset-folder-mode')?.value === 'new';
+				const name =
+					document.getElementById('asset-folder-name')?.value.trim() || '';
+				if (isNew && name) path = [path, name].filter(Boolean).join('/');
+				if (!isNew || name) value = `${wrapper.dataset.volumeName}/${path}`;
+			}
+		} else if (localFields[type.value] && wrapper.dataset.localRoot) {
+			const [id, setting] = localFields[type.value];
+			const field = document.getElementById(id);
+			const selected = field?.selectedOptions[0];
+			const implicitFallback =
+				firstRender &&
+				initial.type === type.value &&
+				initial[setting] !== field?.value;
+			if (
+				selected &&
+				!selected.disabled &&
+				!implicitFallback &&
+				(type.value === 'svg-folder' || field.value)
+			) {
+				const base = wrapper.dataset.localRoot
+					.replace(/\\/g, '/')
+					.replace(/\/+$/, '');
+				const relative = field.value.replace(/\\/g, '/').replace(/^\/+/, '');
+				value = relative ? `${base}/${relative}` : base || '/';
+			}
+		}
+		location.textContent = value;
+		box.classList.toggle('is-hidden', !value);
+	};
+	for (const id of [
+		'type',
+		'settings-source',
+		'settings-folder',
+		'settings-folderUid',
+		'settings-spriteFile',
+		'settings-fontFile',
+		'asset-folder-mode',
+		'asset-folder-name',
+		'handle',
+	]) {
+		document
+			.getElementById(id)
+			?.addEventListener('change', () => updateLocation());
+	}
+	document
+		.getElementById('asset-folder-name')
+		?.addEventListener('input', () => updateLocation());
+	document
+		.getElementById('handle')
+		?.addEventListener('input', () => updateLocation());
+	document.addEventListener('input', (event) => {
+		if (event.target === document.getElementById('name')) updateLocation();
+	});
+	updateLocation(true);
+})();
+{% endjs %}

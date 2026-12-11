@@ -40,8 +40,9 @@
 						{{ icon.render({width: 64, height: 64}) }}
 					</div>
 					<div class='icon-preview-label'>{{ icon.label ?: icon.name }}</div>
-					{% if icon.label and icon.label != icon.name %}
-						<code class='icon-preview-name light'>{{ icon.name }}</code>
+					{% set filename = icon.metadata.filename ?? icon.name %}
+					{% if icon.label and icon.label != filename %}
+						<code class='icon-preview-name light'>{{ filename }}</code>
 					{% endif %}
 				</div>
 			{% endfor %}

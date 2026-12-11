@@ -232,8 +232,8 @@ class OptimizeController extends Controller
         }
 
         // Only SVG folder icon sets can be optimized
-        if ($iconSet->type !== 'svg-folder') {
-            $this->stderr("Error: Only SVG folder icon sets can be optimized\n", Console::FG_RED);
+        if (!$iconSet->isFilesystemSource()) {
+            $this->stderr("Error: Only filesystem SVG folder icon sets can be optimized\n", Console::FG_RED);
             $this->stdout("Icon set '{$iconSet->name}' is type: {$iconSet->type}\n");
             return ExitCode::DATAERR;
         }
@@ -268,12 +268,12 @@ class OptimizeController extends Controller
         // Get all SVG folder icon sets
         $allIconSets = IconManager::getInstance()->iconSets->getAllIconSets();
         $svgFolderSets = array_filter($allIconSets, function($set) {
-            return $set->type === 'svg-folder' && $set->enabled;
+            return $set->isFilesystemSource() && $set->enabled;
         });
 
         if (empty($svgFolderSets)) {
-            $this->stderr("No SVG folder icon sets found.\n", Console::FG_RED);
-            $this->stdout("\nCreate an SVG folder icon set first in the Control Panel.\n");
+            $this->stderr("No filesystem SVG folder icon sets found.\n", Console::FG_RED);
+            $this->stdout("\nCreate a filesystem SVG folder icon set first in the Control Panel.\n");
             return ExitCode::DATAERR;
         }
 

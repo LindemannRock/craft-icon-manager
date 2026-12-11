@@ -9,10 +9,10 @@
 namespace lindemannrock\iconmanager\controllers;
 
 use Craft;
-use craft\helpers\FileHelper;
 use craft\web\Controller;
 use lindemannrock\base\cache\DisposableCacheStoragePresenter;
 use lindemannrock\base\cache\DisposableCacheStorageResolver;
+use lindemannrock\base\helpers\PluginHelper;
 use lindemannrock\base\helpers\SettingsPostHelper;
 use lindemannrock\iconmanager\IconManager;
 use lindemannrock\iconmanager\models\Settings;
@@ -57,12 +57,11 @@ class SettingsController extends Controller
         $this->requirePermission('iconManager:manageSettings');
 
         $settings = IconManager::$plugin->getSettings();
-        $settings->validate(['iconSetsPath']);
+        $settings->validate(['iconSetsPath', 'iconSetsVolumeUid', 'iconSetsFolderUid']);
 
-        return $this->renderTemplate('icon-manager/settings/general', [
+        return $this->renderTemplate('icon-manager/settings/general', array_merge([
             'settings' => $settings,
-            'resolvedIconSetsPath' => $this->resolvedIconSetsPath($settings),
-        ]);
+        ], $this->assetSourceTemplateVariables()));
     }
 
     /**
@@ -132,6 +131,8 @@ class SettingsController extends Controller
         // Load current settings from database
         $settings = Settings::loadFromDatabase();
         $oldCacheStorage = $settings->cacheStorageMethod;
+        $originalAssetSettings = clone $settings;
+        PluginHelper::applyConfigOverridesToSettings($originalAssetSettings, 'icon-manager');
 
         // Get only the posted settings (fields from the current page)
         $settingsData = Craft::$app->getRequest()->getBodyParam('settings', []);
@@ -144,19 +145,31 @@ class SettingsController extends Controller
         );
 
         $attributesToValidate = $result->attributesToValidate;
+        if ($section === 'general') {
+            // Validate the pair that will actually be used, including config overrides.
+            PluginHelper::applyConfigOverridesToSettings($settings, 'icon-manager');
+            if (array_intersect($attributesToValidate, ['iconSetsVolumeUid', 'iconSetsFolderUid'])) {
+                $attributesToValidate = array_values(array_unique(array_merge($attributesToValidate, ['iconSetsVolumeUid', 'iconSetsFolderUid'])));
+                $bindingChanged = $this->assetSourceBinding($settings) !== $this->assetSourceBinding($originalAssetSettings);
+                if ($bindingChanged && $settings->iconSetsVolumeUid && !IconManager::$plugin->assetSources->canManageVolume($settings->iconSetsVolumeUid)) {
+                    $settings->addError('iconSetsVolumeUid', Craft::t('icon-manager', 'You do not have permission to use this volume.'));
+                }
+            }
+        }
 
         // Validate only current section attributes
-        if ($result->hasErrors || !$settings->validate($attributesToValidate)) {
+        if ($result->hasErrors || $settings->hasErrors() || !$settings->validate($attributesToValidate)) {
             Craft::$app->getSession()->setError(Craft::t('icon-manager', 'Could not save settings.'));
 
             $template = "icon-manager/settings/{$section}";
 
             $variables = [
                 'settings' => $settings,
-                'resolvedIconSetsPath' => $section === 'general' ? $this->resolvedIconSetsPath($settings) : null,
             ];
             if ($section === 'cache') {
                 $variables['cacheStorage'] = $this->cacheStorageTemplateVariables($settings);
+            } elseif ($section === 'general') {
+                $variables = array_merge($variables, $this->assetSourceTemplateVariables());
             }
 
             return $this->renderTemplate($template, $variables);
@@ -207,7 +220,7 @@ class SettingsController extends Controller
     private function _validationAttributesForSection(string $section): array
     {
         return match ($section) {
-            'general' => ['pluginName', 'iconSetsPath', 'logLevel'],
+            'general' => ['pluginName', 'iconSetsPath', 'iconSetsVolumeUid', 'iconSetsFolderUid', 'logLevel'],
             'icon-types' => ['enabledIconTypes'],
             'interface' => [
                 'itemsPerPage',
@@ -222,17 +235,21 @@ class SettingsController extends Controller
         };
     }
 
-    private function resolvedIconSetsPath(Settings $settings): ?string
+    private function assetSourceTemplateVariables(): array
     {
-        if ($settings->hasErrors('iconSetsPath')) {
-            return null;
+        $sources = IconManager::$plugin->assetSources;
+        $volumes = $sources->getVolumeOptions();
+        $folders = [];
+        foreach ($volumes as $volume) {
+            $folders[$volume['value']] = $sources->getFolderOptions($volume['value']);
         }
 
-        try {
-            return FileHelper::normalizePath($settings->getResolvedIconSetsPath());
-        } catch (\Throwable) {
-            return null;
-        }
+        return ['assetVolumes' => $volumes, 'assetFoldersByVolume' => $folders];
+    }
+
+    private function assetSourceBinding(Settings $settings): array
+    {
+        return [trim((string)$settings->iconSetsVolumeUid), trim((string)$settings->iconSetsFolderUid)];
     }
 
     /**

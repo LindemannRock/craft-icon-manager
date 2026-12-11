@@ -30,6 +30,8 @@ final class SettingsControllerSectionScopeTest extends TestCase
             'general' => [
                 'pluginName',
                 'iconSetsPath',
+                'iconSetsVolumeUid',
+                'iconSetsFolderUid',
                 'logLevel',
             ],
             'icon-types' => [

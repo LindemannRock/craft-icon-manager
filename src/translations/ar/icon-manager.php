@@ -38,6 +38,8 @@ return [
     'Manage settings' => 'إدارة الإعدادات',
 
     // Common
+    'Source' => 'المصدر',
+    'Asset Volume' => 'وحدة تخزين الأصول',
     'All' => 'الكل',
     'All Types' => 'كل الأنواع',
     'Active' => 'نشط',
@@ -79,6 +81,10 @@ return [
     '{displayName} caches' => 'Caches الخاصة بـ {displayName}',
 
     // Controller messages
+    'You do not have permission to create folders in this volume.' => 'ليس لديك إذن لإنشاء مجلدات في وحدة التخزين هذه.',
+    'Could not create folder.' => 'تعذّر إنشاء المجلد.',
+    'You do not have permission to use this volume.' => 'ليس لديك صلاحية لاستخدام وحدة التخزين هذه.',
+    'The saved asset location is unavailable or you do not have permission to view it.' => 'موقع الأصول المحفوظ غير متاح أو ليس لديك صلاحية لعرضه.',
     'Settings saved.' => 'تم حفظ الإعدادات.',
     'Could not save settings.' => 'تعذّر حفظ الإعدادات.',
     'Icon set saved.' => 'تم حفظ مجموعة الأيقونات.',
@@ -110,6 +116,13 @@ return [
     'User does not have permission to refresh icons.' => 'ليس لدى المستخدم صلاحية لتحديث الأيقونات.',
 
     // Validation messages
+    'Enter a valid folder name.' => 'أدخل اسم مجلد صالحًا.',
+    'Selected volume not found.' => 'لم يتم العثور على وحدة التخزين المحددة.',
+    'Select a volume before choosing a folder.' => 'يرجى تحديد وحدة تخزين قبل اختيار مجلد.',
+    'Select a folder in the selected volume.' => 'يرجى تحديد مجلد في وحدة التخزين المحددة.',
+    'Select a valid SVG source.' => 'يرجى تحديد مصدر SVG صالح.',
+    'Select an asset folder within the configured root folder.' => 'يرجى تحديد مجلد أصول ضمن المجلد الجذري المحدد.',
+    'The asset volume and main folder cannot be changed for this icon set.' => 'لا يمكن تغيير وحدة تخزين الأصول والمجلد الرئيسي لمجموعة الأيقونات هذه.',
     'Handle must be unique.' => 'يجب أن يكون المعرّف فريدًا.',
     'Icon file not found: {path}' => 'لم يتم العثور على ملف الأيقونة: {path}',
     'Environment variables are not allowed for this path.' => 'متغيرات البيئة غير مسموحة لهذا المسار.',
@@ -121,9 +134,14 @@ return [
     'Path cannot use @web or @webroot because those are web-accessible.' => 'لا يمكن أن يستخدم المسار @web أو @webroot لأنهما قابلان للوصول عبر الويب.',
 
     // Settings: General
+    'Icon Sets Volume' => 'وحدة تخزين الأيقونات',
+    'Main Folder' => 'المجلد الرئيسي',
+    'No asset volume' => 'بلا وحدة تخزين أصول',
+    'Volume Root' => 'المجلد الجذري لوحدة التخزين',
+    'Choose a volume for new asset-based icon sets. Local file sets keep using the Icon Sets Path.' => 'اختر وحدة تخزين لمجموعات الأيقونات الجديدة المستندة إلى الأصول. تستمر مجموعات الملفات المحلية في استخدام مسار الأيقونات.',
+    'Choose the main folder for new icon sets. Create a folder in Craft\'s Assets area if needed. Existing sets keep their saved location.' => 'اختر المجلد الرئيسي لمجموعات الأيقونات الجديدة. أنشئ مجلدًا في قسم الأصول في Craft عند الحاجة. تحتفظ المجموعات الحالية بموقعها المحفوظ.',
     'General Settings' => 'الإعدادات العامة',
     'Icon Sets Path' => 'مسار الأيقونات',
-    'Icon Sets Location:' => 'موقع الأيقونات:',
     'Provide the full path to your icon files. Also supports aliases.' => 'أدخل المسار الكامل لملفات الأيقونات. يدعم أيضاً الأسماء المستعارة.',
     'Use Craft path aliases: <code>@root/src/icons</code>, <code>@storage/icon-manager/icons</code>, or <code>@webroot/dist/assets/icons</code>. Environment variables like <code>$ENV_VAR</code> are supported when they resolve inside those roots.' => 'استخدم الأسماء المستعارة لمسارات Craft: <code>@root/src/icons</code> أو <code>@storage/icon-manager/icons</code> أو <code>@webroot/dist/assets/icons</code>. متغيرات البيئة مثل <code>$ENV_VAR</code> مدعومة عندما تُحل داخل هذه الجذور.',
 
@@ -164,6 +182,14 @@ return [
     'Manage Icon Sets' => 'إدارة مجموعات الأيقونات',
 
     // Icon Sets: Edit
+    'Folder Setup' => 'إعداد المجلد',
+    'Use an existing folder' => 'استخدام مجلد موجود',
+    'Create a new folder' => 'إنشاء مجلد جديد',
+    'Parent Folder' => 'المجلد الأصل',
+    'Folder Name' => 'اسم المجلد',
+    'The folder will be created when you save this icon set.' => 'سيتم إنشاء المجلد عند حفظ مجموعة الأيقونات هذه.',
+    'Icon Sets Location:' => 'موقع الأيقونات:',
+    'Configure a default asset volume and folder in Settings before using this source.' => 'يرجى تحديد وحدة تخزين أصول ومجلد افتراضيين في الإعدادات قبل استخدام هذا المصدر.',
     'Are you sure you want to delete this icon set?' => 'هل أنت متأكد أنك تريد حذف مجموعة الأيقونات هذه؟',
     'Choose a type' => 'اختر نوعاً',
     'What this icon set will be called in the control panel.' => 'ما الاسم الذي ستُعرف به مجموعة الأيقونات هذه في لوحة التحكم.',
@@ -301,6 +327,7 @@ return [
     'Refresh All Icons' => 'تحديث جميع الأيقونات',
 
     // Config overrides
+    'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.' => 'يتم تجاوز هذا الإعداد بواسطة إعداد <code>{setting}</code> في <code>config/{handle}.php</code>.',
     'This is being overridden by the <code>iconSetsPath</code> setting in the <code>config/icon-manager.php</code> file.' => 'يتم تجاوز هذا الإعداد بواسطة إعداد <code>iconSetsPath</code> في ملف <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>enableCache</code> setting in the <code>config/icon-manager.php</code> file.' => 'يتم تجاوز هذا الإعداد بواسطة إعداد <code>enableCache</code> في ملف <code>config/icon-manager.php</code>.',
     'This is being overridden by the <code>cacheDuration</code> setting in the <code>config/icon-manager.php</code> file.' => 'يتم تجاوز هذا الإعداد بواسطة إعداد <code>cacheDuration</code> في ملف <code>config/icon-manager.php</code>.',

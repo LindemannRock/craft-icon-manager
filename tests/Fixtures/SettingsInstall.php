@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace lindemannrock\iconmanager\tests\Fixtures;
 
+use Craft;
+use craft\db\Connection;
 use lindemannrock\iconmanager\migrations\Install;
 
 /**
@@ -18,6 +20,28 @@ use lindemannrock\iconmanager\migrations\Install;
  */
 final class SettingsInstall extends Install
 {
+    public static function withTemporaryTable(callable $test): void
+    {
+        $original = Craft::$app->getDb();
+        $db = new Connection([
+            'dsn' => $original->dsn,
+            'username' => $original->username,
+            'password' => $original->password,
+            'charset' => $original->charset,
+            'tablePrefix' => 'imtest_' . bin2hex(random_bytes(8)) . '_',
+            'enableSchemaCache' => false,
+        ]);
+        try {
+            $fixture = new self(['db' => $db]);
+            $fixture->installSettings();
+            Craft::$app->set('db', $db);
+            $test($db);
+        } finally {
+            Craft::$app->set('db', $original);
+            $db->close();
+        }
+    }
+
     public function installSettings(): void
     {
         $this->createTables();

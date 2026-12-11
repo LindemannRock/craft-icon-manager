@@ -46,7 +46,7 @@ final class TemplateEscapingTest extends TestCase
         $templateRoot = dirname(__DIR__, 2) . '/src/templates';
 
         return [
-            'icon sets path' => [$templateRoot . '/settings/general.twig', 'resolvedIconSetsPath'],
+            'icon set source path' => [$templateRoot . '/_components/_source-location.twig', 'localRoot'],
         ];
     }
 }

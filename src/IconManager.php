@@ -31,6 +31,7 @@ use lindemannrock\base\helpers\CpNavHelper;
 use lindemannrock\base\helpers\PluginHelper;
 use lindemannrock\iconmanager\fields\IconManagerField;
 use lindemannrock\iconmanager\models\Settings;
+use lindemannrock\iconmanager\services\AssetSourceService;
 use lindemannrock\iconmanager\services\IconCacheService;
 use lindemannrock\iconmanager\services\IconSetsService;
 use lindemannrock\iconmanager\services\IconsService;
@@ -48,6 +49,7 @@ use yii\base\Event;
  * @package   IconManager
  * @since     1.0.0
  *
+ * @property-read AssetSourceService $assetSources
  * @property-read IconsService $icons
  * @property-read IconCacheService $iconCache
  * @property-read IconSetsService $iconSets
@@ -92,6 +94,7 @@ class IconManager extends Plugin
         return [
             'components' => [
                 'icons' => IconsService::class,
+                'assetSources' => AssetSourceService::class,
                 'iconCache' => IconCacheService::class,
                 'iconSets' => IconSetsService::class,
                 'svgo' => \lindemannrock\iconmanager\services\SvgoService::class,

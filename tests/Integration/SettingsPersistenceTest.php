@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace lindemannrock\iconmanager\tests\Integration;
 
-use Craft;
 use craft\db\Connection;
 use lindemannrock\iconmanager\models\Settings;
 use lindemannrock\iconmanager\tests\Fixtures\SettingsInstall;
@@ -76,6 +75,8 @@ final class SettingsPersistenceTest extends TestCase
         $this->withSettingsTable(function(Connection $db): void {
             $schema = $db->getTableSchema('{{%iconmanager_settings}}', true);
             self::assertNotNull($schema);
+            self::assertArrayHasKey('iconSetsFolderUid', $schema->columns);
+            self::assertTrue($schema->columns['iconSetsFolderUid']->allowNull);
             $settings = Settings::loadFromDatabase();
             foreach (self::RETIRED_COLUMNS as $column) {
                 self::assertArrayNotHasKey($column, $schema->columns);
@@ -87,6 +88,8 @@ final class SettingsPersistenceTest extends TestCase
             $reloaded = Settings::loadFromDatabase();
             self::assertSame('Temporary Icon Library', $reloaded->pluginName);
             self::assertFalse($reloaded->enableCache);
+            self::assertNull($reloaded->iconSetsVolumeUid);
+            self::assertNull($reloaded->iconSetsFolderUid);
         });
     }
 
@@ -120,24 +123,6 @@ final class SettingsPersistenceTest extends TestCase
 
     private function withSettingsTable(callable $test): void
     {
-        $original = Craft::$app->getDb();
-        $db = new Connection([
-            'dsn' => $original->dsn,
-            'username' => $original->username,
-            'password' => $original->password,
-            'charset' => $original->charset,
-            'tablePrefix' => 'imtest_' . bin2hex(random_bytes(8)) . '_',
-            'enableSchemaCache' => false,
-        ]);
-        try {
-            $fixture = new SettingsInstall(['db' => $db]);
-            $fixture->installSettings();
-            Craft::$app->set('db', $db);
-            $test($db);
-        } finally {
-            Craft::$app->set('db', $original);
-            // The server owns temporary-table destruction on close or interruption.
-            $db->close();
-        }
+        SettingsInstall::withTemporaryTable($test);
     }
 }

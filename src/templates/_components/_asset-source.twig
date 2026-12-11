@@ -1,0 +1,128 @@
+{% import '_includes/forms' as forms %}
+
+{{ forms.selectField({
+    label: 'Source'|t('icon-manager'),
+    id: 'settings-source',
+    name: 'settings[source]',
+    value: iconSet.settings.source ?? 'filesystem',
+    options: [
+        {label: 'Local Files'|t('icon-manager'), value: 'filesystem'},
+        {label: 'Asset Volume'|t('icon-manager'), value: 'asset-volume'},
+    ],
+    errors: iconSet.getErrors('settings'),
+}) }}
+
+<div id="asset-source-fields" class="{{ (iconSet.settings.source ?? 'filesystem') == 'asset-volume' ? '' : 'hidden' }}"
+    data-folder-label="{{ 'Folder'|t('icon-manager') }}"
+    data-parent-label="{{ 'Parent Folder'|t('icon-manager') }}">
+    {% if assetSource.available %}
+        {{ hiddenInput('settings[volumeUid]', assetSource.volumeUid) }}
+        {{ hiddenInput('settings[rootFolderUid]', assetSource.rootFolderUid) }}
+        {% if assetSource.canCreate %}
+            {{ forms.selectField({
+                label: 'Folder Setup'|t('icon-manager'),
+                id: 'asset-folder-mode',
+                name: 'assetFolderMode',
+                value: assetFolderMode ?? 'existing',
+                options: [
+                    {label: 'Use an existing folder'|t('icon-manager'), value: 'existing'},
+                    {label: 'Create a new folder'|t('icon-manager'), value: 'new'},
+                ],
+            }) }}
+        {% else %}
+            {{ hiddenInput('assetFolderMode', 'existing', {id: 'asset-folder-mode'}) }}
+        {% endif %}
+        <div class="field">
+            <div class="heading"><label id="asset-folder-label" for="settings-folderUid">{{ (assetFolderMode ?? 'existing') == 'new' and assetSource.canCreate ? 'Parent Folder'|t('icon-manager') : 'Folder'|t('icon-manager') }}</label></div>
+            <div class="input">
+                <div class="select fullwidth">
+                    <select id="settings-folderUid" name="settings[folderUid]">
+                        {% if assetSource.folderUid not in assetSource.folders|column('value') %}
+                            <option value="{{ assetSource.folderUid }}" selected>{{ 'The saved asset location is unavailable or you do not have permission to view it.'|t('icon-manager') }}</option>
+                        {% endif %}
+                        {% for folder in assetSource.folders %}
+                            <option value="{{ folder.value }}" data-id="{{ folder.id }}" data-path="{{ folder.path }}" {{ folder.value == assetSource.folderUid ? 'selected' : '' }}>{{ folder.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+        {% if assetSource.canCreate %}
+            <div id="asset-folder-name-field" class="{{ (assetFolderMode ?? 'existing') == 'new' ? '' : 'hidden' }}">
+                {{ forms.textField({
+                    label: 'Folder Name'|t('icon-manager'),
+                    instructions: 'The folder will be created when you save this icon set.'|t('icon-manager'),
+                    id: 'asset-folder-name',
+                    name: 'assetFolderName',
+                    value: assetFolderName ?? '',
+                    errors: iconSet.getErrors('assetFolderName'),
+                    disabled: (assetFolderMode ?? 'existing') != 'new',
+                }) }}
+            </div>
+        {% endif %}
+    {% else %}
+        {% include 'lindemannrock-base/_components/info-box' with {
+            message: assetSource.hasBinding
+                ? 'The saved asset location is unavailable or you do not have permission to view it.'|t('icon-manager')
+                : 'Configure a default asset volume and folder in Settings before using this source.'|t('icon-manager'),
+        } only %}
+    {% endif %}
+</div>
+
+{# prettier-ignore #}
+{% js %}
+(() => {
+	const type = document.getElementById('type');
+	const source = document.getElementById('settings-source');
+	const localFields = document.getElementById('filesystem-source-fields');
+	const assetFields = document.getElementById('asset-source-fields');
+	const mode = document.getElementById('asset-folder-mode');
+	const name = document.getElementById('asset-folder-name');
+	const nameField = document.getElementById('asset-folder-name-field');
+	const folderLabel = document.getElementById('asset-folder-label');
+	const handle = document.getElementById('handle');
+	let nameEdited = Boolean(name?.value) || mode?.value === 'new';
+	const suggestName = () => {
+		if (name && !nameEdited) {
+			name.value = handle?.value || '';
+			name.dispatchEvent(new Event('change', { bubbles: true }));
+		}
+	};
+	const updateSource = () => {
+		const isSvg = !type || type.value === 'svg-folder';
+		const isAsset = source.value === 'asset-volume';
+		const isNew = mode?.value === 'new' && Boolean(name);
+		source.disabled = !isSvg;
+		localFields.classList.toggle('hidden', isAsset);
+		assetFields.classList.toggle('hidden', !isAsset);
+		localFields.querySelectorAll('input, select').forEach((field) => {
+			field.disabled = !isSvg || isAsset;
+		});
+		assetFields.querySelectorAll('input, select').forEach((field) => {
+			field.disabled = !isSvg || !isAsset;
+		});
+		if (name) {
+			nameField.classList.toggle('hidden', !isNew);
+			name.disabled = !isSvg || !isAsset || !isNew;
+			name.required = isSvg && isAsset && isNew;
+		}
+		if (folderLabel)
+			folderLabel.textContent = isNew
+				? assetFields.dataset.parentLabel
+				: assetFields.dataset.folderLabel;
+	};
+	source.addEventListener('change', updateSource);
+	type?.addEventListener('change', updateSource);
+	mode?.addEventListener('change', updateSource);
+	name?.addEventListener('input', () => {
+		nameEdited = true;
+	});
+	handle?.addEventListener('input', suggestName);
+	handle?.addEventListener('change', suggestName);
+	document.addEventListener('input', (event) => {
+		if (event.target === document.getElementById('name')) suggestName();
+	});
+	suggestName();
+	updateSource();
+})();
+{% endjs %}

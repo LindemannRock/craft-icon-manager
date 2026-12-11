@@ -56,6 +56,10 @@ class IconsService extends Component
         }
         
         $iconSet = IconManager::getInstance()->iconSets->getIconSetById($iconSetId);
+        if ($iconSet !== null && $iconSet->isAssetVolumeSource()) {
+            return $this->_iconsBySetId[$iconSetId] = IconManager::getInstance()->assetSources->getIcons($iconSet);
+        }
+
         if ($iconSet) {
             $cached = IconManager::getInstance()->iconCache->readIconCollection($iconSetId, $iconSet);
             if ($cached->isHit()) {
@@ -159,7 +163,7 @@ class IconsService extends Component
                 ->execute();
 
             // Scan for new icons based on type
-            $icons = $this->_scanIconsForSet($iconSet);
+            $icons = $iconSet->isAssetVolumeSource() ? [] : $this->_scanIconsForSet($iconSet);
 
             // Insert new icons
             foreach ($icons as $icon) {
@@ -245,6 +249,9 @@ class IconsService extends Component
      */
     private function _scanSvgFolder(IconSet $iconSet): array
     {
+        if (!$iconSet->isFilesystemSource()) {
+            throw new \InvalidArgumentException('Only filesystem SVG folder sources can be scanned from disk.');
+        }
         $icons = [];
         $settings = $iconSet->getTypeSettings();
         $folder = $settings['folder'] ?? '';

@@ -17,6 +17,7 @@ use craft\db\ActiveRecord;
  * @property string|null $pluginName
  * @property string $iconSetsPath
  * @property string|null $iconSetsVolumeUid
+ * @property string|null $iconSetsFolderUid
  * @property bool $enableCache
  * @property int $cacheDuration
  * @property string $cacheStorageMethod

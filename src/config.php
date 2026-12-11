@@ -26,6 +26,9 @@ return [
 
         'pluginName' => 'Icon Manager',
         'iconSetsPath' => '@root/icons',
+        // Optional defaults for new asset-volume sets; existing sets keep their own source.
+        // 'iconSetsVolumeUid' => null,
+        // 'iconSetsFolderUid' => null, // Null uses the selected volume root.
         'logLevel' => 'error',             // Options: 'debug', 'info', 'warning', 'error'
 
 

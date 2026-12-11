@@ -137,6 +137,10 @@ class SvgoService extends Component
      */
     public function optimizeIconSet(IconSet $iconSet, ?string $customConfigPath = null): array
     {
+        if (!$iconSet->isFilesystemSource()) {
+            throw new \InvalidArgumentException('Only filesystem SVG folder icon sets can be optimized.');
+        }
+
         if (!$this->isAvailable()) {
             throw new \Exception('SVGO is not available. Please install it first.');
         }

@@ -6,7 +6,7 @@
 [![Logging Library](https://img.shields.io/badge/Logging%20Library-5.0+-green.svg)](https://github.com/LindemannRock/craft-logging-library)
 [![License](https://img.shields.io/packagist/l/lindemannrock/craft-icon-manager.svg)](LICENSE.md)
 
-Let editors find and select icons for their content, then render those selections in Twig. Icon Manager supports local SVG folders and sprites, Font Awesome, Material Icons, and custom icon fonts.
+Let editors find and select icons for their content, then render those selections in Twig. Icon Manager supports local SVG folders, SVGs in Craft asset volumes, sprites, Font Awesome, Material Icons, and custom icon fonts.
 
 ## License
 
@@ -73,6 +73,7 @@ See [Usage](#usage) below for template examples and advanced features.
 
 - **Multiple Icon Formats**: Support for SVG files, SVG sprites, Font Awesome, Material Icons, and custom web fonts
 - **Intuitive Interface**: Searchable icon picker with preview, tabs/dropdown for multiple sets
+- **Craft Asset Sources**: Select or create folders in a Craft asset volume and read their SVG assets alongside local file sets
 - **Searchable Set Preview**: Browse a set by icon name, label or keyword, see matching counts, and adjust preview size
 - **Flexible Configuration**: Configure icon sets and field settings (size, labels, search)
 - **Performance Optimized**: Durable file or portable Craft application caching for fast icon loading
@@ -89,7 +90,7 @@ See [Usage](#usage) below for template examples and advanced features.
 - **Font Awesome** - Free icons working, Pro/Kit support in development
 - **Web Font** - Custom icon font support (TTF, WOFF, OTF) with glyph extraction
 
-This pre-release uses filesystem-based icon sources. Direct SVG uploads and complete Font Awesome Kits/Pro management are not yet available.
+SVG folder sets can read local files or existing Craft assets. Upload files through Craft’s Assets area; direct uploads within Icon Manager and complete Font Awesome Kits/Pro management are not yet available.
 
 ## Requirements
 
@@ -246,6 +247,8 @@ The options below cover the plugin settings. Copy the shipped `src/config.php` f
 
 - **pluginName** - Customize the plugin display name in navigation and settings
 - **iconSetsPath** - Path to icon files (supports `@root`, `@storage`, `@webroot`, absolute paths inside those roots, and environment variables that resolve inside those roots)
+- **iconSetsVolumeUid** - Optional Craft volume UID used when creating asset-based SVG sets
+- **iconSetsFolderUid** - Optional main folder UID within that volume; `null` uses its root
 - **cacheStorageMethod** - Choose `file` (default), `craft`, or the compatible `redis` token; see [Caching](#caching)
 - **enableCache** - Whether to cache icon data for better performance
 - **cacheDuration** - How long to cache icon data, in seconds (60–604800; default: 86400)
@@ -283,14 +286,52 @@ sets allowed by that field; clearing its search restores the selected set.
 
 #### SVG Folder
 
-- Point to a folder containing SVG files
+- Choose **Local Files** for a folder under your Icon Sets Path, or **Asset Volume** for indexed SVG assets in Craft
 - Optionally include subfolders
-- Supports metadata.json for keywords
+- Local files support `metadata.json` for keywords; asset sources use asset titles and filenames
 - Works great with icon libraries like:
   - [Lucide](https://lucide.dev/)
   - [Heroicons](https://heroicons.com/)
   - [Tabler Icons](https://tabler-icons.io/)
   - Any other SVG icon library
+
+#### SVGs from a Craft Asset Volume
+
+Local file sets and asset-based sets can be used together. General settings define the available sources; each set shows its own selected location. The main-folder field appears after you select a volume. To set up an asset source:
+
+1. Open **Icon Manager → Settings → General**. Select an **Icon Sets Volume**, then choose its **Main Folder** or leave it at **Volume Root**. If the main folder does not exist yet, create it in Craft’s **Assets** area first.
+2. Create an icon set with type **SVG Folder** and source **Asset Volume**.
+3. Under **Folder Setup**, choose **Use an existing folder** and select it, or **Create a new folder**, select its parent, and enter a folder name. The new name is suggested from the set’s handle and can be changed.
+4. Check the location shown on the icon set, choose whether to include subfolders, then save and open **Preview**.
+
+The new folder is created when you click **Save**; there is no separate folder
+creation button. Choosing an existing folder never creates another one. If a
+folder is created but the set cannot be saved, the form keeps that folder
+selected so you can retry without creating it twice. Deleting an icon set
+removes the plugin configuration; it does not delete Craft assets or folders.
+
+Use Craft’s Assets area to upload or organize SVGs. Files copied directly to a
+filesystem must be indexed by Craft before they appear here. Asset titles and
+filenames are searchable, and the preview shows the filename. JSON metadata
+sidecars are supported only for local file sets.
+
+Each saved set keeps its volume, main folder and selected folder by UID.
+Changing the defaults affects new bindings only. Renaming an asset preserves
+its icon reference, which uses `asset-{uid}`; replacing the contents of that
+same Craft asset updates its rendered SVG. Deleting and uploading a new asset
+creates a different reference. Moving an asset outside the selected folder
+scope makes it unavailable to that set.
+
+Asset sources read through Craft’s filesystem interface, including remote
+volumes supported by your installed filesystem adapter. They require access to
+the original SVG contents; a public asset URL is not required. Icon Manager
+sanitizes SVG content when rendering it.
+
+Setup, editing and refreshing require the relevant Icon Manager permission
+plus permission to view assets uploaded by you and other users in the volume.
+Creating subfolders also requires Craft’s **Create folders** permission. Once a
+set is configured, field users and public templates can use its icons without
+volume-management permissions, so choose folders intended for that library.
 
 #### SVG Sprite
 
@@ -496,7 +537,7 @@ Pass dimensions, a CSS class, and any additional HTML attributes directly in the
 
 ## Icon Metadata
 
-For SVG folders, keywords and translated labels use different JSON files. Add
+For local SVG folders, keywords and translated labels use different JSON files. Add
 keywords to help editors find an icon, and add a per-icon sidecar when its display
 label should follow the current site's language.
 
@@ -553,7 +594,7 @@ The `displayLabel` property resolves labels in this order:
 
 ### Supported Metadata Properties
 
-For SVG folders, `metadata.json` supplies `keywords`; per-icon JSON sidecars
+For local SVG folders, `metadata.json` supplies `keywords`; per-icon JSON sidecars
 supply `label`, `label_{languageCode}`, and legacy `labelEn`-style keys. The SVG
 folder scanner does not read `search.terms`, `category`, or `description` as
 keyword, organization, or accessibility settings. Set accessibility attributes
@@ -647,6 +688,11 @@ return [
 
 On an ephemeral host such as Craft Cloud, File cache automatically uses a suitable cross-request application cache instead. If Craft only exposes an in-memory cache, an ephemeral filesystem cache, no cache, or an unavailable cache, persistent caching is disabled and Icon Manager recomputes the data as needed. Unknown storage tokens also disable persistent caching. Setting `enableCache` to `false` always disables persistent caching while preserving reuse within the current request.
 
+Asset-volume collections are read from Craft’s asset index on each request and
+reused within that request. They do not use the persistent collection cache or
+a separate icon database copy. SVG contents are read from the current asset
+when rendered. A new request sees indexed additions, renames and removals.
+
 ### Cache Management
 
 - **Clear Icon Cache Utility**: Go to Utilities → Clear Icon Cache
@@ -670,12 +716,13 @@ return [
 ];
 ```
 
-SVG folder paths are stored relative to `iconSetsPath`. Move the files while preserving that relative layout when changing environments. Refresh the set if its files or metadata changed; changing the base path does not discover newly added icons.
+Local SVG folder paths are stored relative to `iconSetsPath`. Move the files while preserving that relative layout when changing environments. Refresh the set if its files or metadata changed; changing the base path does not discover newly added icons.
 
 ## SVGO Command
 
 The standalone SVGO command remains available for developer-controlled changes
-to source files. The Control Panel focuses on managing and previewing icons;
+to local source files. It only accepts SVG Folder sets using **Local Files**;
+asset-volume sets are excluded. The Control Panel focuses on managing and previewing icons;
 there are no optimization reports, scan controls, or file-rewriting actions.
 SVG sanitization remains part of normal rendering.
 
@@ -962,6 +1009,20 @@ Verify the path exists:
 ```bash
 ls /path/to/your/project/icons
 ```
+
+### Asset Folder or Icons Unavailable
+
+Check that the selected volume and folder still exist and that your user can
+view both your own and other users’ assets in that volume. A removed or
+inaccessible saved location is shown as unavailable in General settings.
+Opening a set without volume access is denied; a missing folder within an
+accessible volume is shown as unavailable. Changing the defaults does not move
+an existing set.
+
+Confirm that the files appear as SVG assets in Craft’s Assets area. Include
+subfolders if the files are nested, and check that the filesystem can read the
+original files. Asset libraries use the current Craft index, so refreshing a
+persistent plugin cache will not discover files that Craft has not indexed.
 
 ### Refresh Icons Doesn't Update the Count or Preview
 
