@@ -23,4 +23,6 @@ The direct Redis cache test uses a random application ID and key prefix, deletes
 
 The pre-commit hook runs only read-only `composer ci` through DDEV in this workspace. Standalone clones first validate Composer platform and quality-tool compatibility. The isolated hook tests verify runtime selection, failure propagation, and refusal of host fallback.
 
+`Integration/SettingsSchemaUpgradeTest.php` exercises the real upgrade migration against connection-owned temporary settings tables: legacy columns, an existing folder selection, partial cleanup, and repeated upgrades. Retained values and schema definitions must remain unchanged.
+
 The default `composer test` command creates its own Craft project and MySQL database and installs Icon Manager there. The runner checks cleanup after ordinary failure, shutdown and SIGTERM. CI also starts a Redis service for the direct Redis test.

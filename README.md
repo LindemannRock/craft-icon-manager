@@ -139,6 +139,31 @@ For DDEV:
 ddev craft plugin/install logging-library
 ```
 
+### Updating an Existing Installation
+
+After deploying this update, run Icon Manager’s pending migration from your
+Craft project directory:
+
+```bash
+php craft migrate/up --plugin=icon-manager
+```
+
+With DDEV:
+
+```bash
+ddev craft migrate/up --plugin=icon-manager
+```
+
+Schema **1.0.1** adds the optional asset-folder setting and removes the 45 unused
+optimization, scan and backup settings columns. Existing local SVG folder sets,
+asset-folder selections and icon data are preserved. The migration also handles
+installations where the new column was already added or old columns were
+already removed. No manual SQL cleanup is needed.
+
+Keep a database backup before upgrading: removed settings values cannot be
+recovered by reversing the migration. Existing backup files remain on disk;
+the migration does not delete them.
+
 ## Configuration
 
 ### Plugin Settings
