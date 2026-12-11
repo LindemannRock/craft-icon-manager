@@ -331,9 +331,4 @@ return [
     'This is being overridden by the <code>iconSetsPath</code> setting in the <code>config/icon-manager.php</code> file.' => '<code>config/icon-manager.php</code> ファイルの <code>iconSetsPath</code> 設定によって上書きされています。',
     'This is being overridden by the <code>enableCache</code> setting in the <code>config/icon-manager.php</code> file.' => '<code>config/icon-manager.php</code> ファイルの <code>enableCache</code> 設定によって上書きされています。',
     'This is being overridden by the <code>cacheDuration</code> setting in the <code>config/icon-manager.php</code> file.' => '<code>config/icon-manager.php</code> ファイルの <code>cacheDuration</code> 設定によって上書きされています。',
-    "This is being overridden by the <code>enabledIconTypes['svg-folder']</code> setting in the <code>config/icon-manager.php</code> file." => "<code>config/icon-manager.php</code> ファイルの <code>enabledIconTypes['svg-folder']</code> 設定によって上書きされています。",
-    "This is being overridden by the <code>enabledIconTypes['svg-sprite']</code> setting in the <code>config/icon-manager.php</code> file." => "<code>config/icon-manager.php</code> ファイルの <code>enabledIconTypes['svg-sprite']</code> 設定によって上書きされています。",
-    "This is being overridden by the <code>enabledIconTypes['font-awesome']</code> setting in the <code>config/icon-manager.php</code> file." => "<code>config/icon-manager.php</code> ファイルの <code>enabledIconTypes['font-awesome']</code> 設定によって上書きされています。",
-    "This is being overridden by the <code>enabledIconTypes['material-icons']</code> setting in the <code>config/icon-manager.php</code> file." => "<code>config/icon-manager.php</code> ファイルの <code>enabledIconTypes['material-icons']</code> 設定によって上書きされています。",
-    "This is being overridden by the <code>enabledIconTypes['web-font']</code> setting in the <code>config/icon-manager.php</code> file." => "<code>config/icon-manager.php</code> ファイルの <code>enabledIconTypes['web-font']</code> 設定によって上書きされています。",
 ];

@@ -27,6 +27,9 @@
     {{ redirectInput('icon-manager/settings/icon-types') }}
     {{ hiddenInput('section', 'icon-types') }}
 
+    {% set iconTypesOverridden = settings.isOverriddenByConfig('enabledIconTypes') %}
+    {% set iconTypesWarning = iconTypesOverridden ? 'This is being overridden by the <code>{setting}</code> setting in <code>config/{handle}.php</code>.'|t('icon-manager', {setting: 'enabledIconTypes', handle: 'icon-manager'})|raw : null %}
+
         <h2 class="first">{{ 'Icon Types'|t('icon-manager') }}</h2>
 
         <p>{{ 'Choose which icon set types are available in the system.'|t('icon-manager') }}</p>
@@ -36,9 +39,9 @@
             instructions: 'Enable SVG files from folders'|t('icon-manager'),
             id: 'enabledIconTypes-svg-folder',
             name: 'settings[enabledIconTypes][svg-folder]',
-            on: settings.enabledIconTypes['svg-folder'] ?? true,
-            warning: settings.isOverriddenByConfig('enabledIconTypes.svg-folder') ? 'This is being overridden by the <code>enabledIconTypes[\'svg-folder\']</code> setting in the <code>config/icon-manager.php</code> file.'|t('icon-manager')|raw : null,
-            disabled: settings.isOverriddenByConfig('enabledIconTypes.svg-folder'),
+            on: settings.enabledIconTypes['svg-folder'] ?? false,
+            warning: iconTypesWarning,
+            disabled: iconTypesOverridden,
             errors: settings.getErrors('enabledIconTypes')
         }) }}
 
@@ -47,9 +50,9 @@
             instructions: 'Enable SVG sprite files'|t('icon-manager'),
             id: 'enabledIconTypes-svg-sprite',
             name: 'settings[enabledIconTypes][svg-sprite]',
-            on: settings.enabledIconTypes['svg-sprite'] ?? true,
-            warning: settings.isOverriddenByConfig('enabledIconTypes.svg-sprite') ? 'This is being overridden by the <code>enabledIconTypes[\'svg-sprite\']</code> setting in the <code>config/icon-manager.php</code> file.'|t('icon-manager')|raw : null,
-            disabled: settings.isOverriddenByConfig('enabledIconTypes.svg-sprite'),
+            on: settings.enabledIconTypes['svg-sprite'] ?? false,
+            warning: iconTypesWarning,
+            disabled: iconTypesOverridden,
             errors: settings.getErrors('enabledIconTypes')
         }) }}
 
@@ -58,9 +61,9 @@
             instructions: 'Enable Font Awesome icons'|t('icon-manager'),
             id: 'enabledIconTypes-font-awesome',
             name: 'settings[enabledIconTypes][font-awesome]',
-            on: settings.enabledIconTypes['font-awesome'] ?? true,
-            warning: settings.isOverriddenByConfig('enabledIconTypes.font-awesome') ? 'This is being overridden by the <code>enabledIconTypes[\'font-awesome\']</code> setting in the <code>config/icon-manager.php</code> file.'|t('icon-manager')|raw : null,
-            disabled: settings.isOverriddenByConfig('enabledIconTypes.font-awesome'),
+            on: settings.enabledIconTypes['font-awesome'] ?? false,
+            warning: iconTypesWarning,
+            disabled: iconTypesOverridden,
             errors: settings.getErrors('enabledIconTypes')
         }) }}
 
@@ -70,8 +73,8 @@
             id: 'enabledIconTypes-material-icons',
             name: 'settings[enabledIconTypes][material-icons]',
             on: settings.enabledIconTypes['material-icons'] ?? false,
-            warning: settings.isOverriddenByConfig('enabledIconTypes.material-icons') ? 'This is being overridden by the <code>enabledIconTypes[\'material-icons\']</code> setting in the <code>config/icon-manager.php</code> file.'|t('icon-manager')|raw : null,
-            disabled: settings.isOverriddenByConfig('enabledIconTypes.material-icons'),
+            warning: iconTypesWarning,
+            disabled: iconTypesOverridden,
             errors: settings.getErrors('enabledIconTypes')
         }) }}
 
@@ -81,8 +84,8 @@
             id: 'enabledIconTypes-web-font',
             name: 'settings[enabledIconTypes][web-font]',
             on: settings.enabledIconTypes['web-font'] ?? false,
-            warning: settings.isOverriddenByConfig('enabledIconTypes.web-font') ? 'This is being overridden by the <code>enabledIconTypes[\'web-font\']</code> setting in the <code>config/icon-manager.php</code> file.'|t('icon-manager')|raw : null,
-            disabled: settings.isOverriddenByConfig('enabledIconTypes.web-font'),
+            warning: iconTypesWarning,
+            disabled: iconTypesOverridden,
             errors: settings.getErrors('enabledIconTypes')
         }) }}
 

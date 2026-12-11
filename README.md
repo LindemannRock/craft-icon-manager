@@ -266,6 +266,11 @@ return [
 
 Settings defined in the config file will override CP settings and show a warning message in the settings UI.
 
+`enabledIconTypes` replaces the whole map: types omitted from a configured map
+are disabled. All five switches under **Settings → Icon Types** show the effective
+values and are locked while this map is configured. Edit the config file to change
+them, or remove the map to manage the types in the Control Panel.
+
 The options below cover the plugin settings. Copy the shipped `src/config.php` file when starting a project configuration.
 
 #### Available Configuration Options
@@ -1078,6 +1083,12 @@ You changed SVG files on disk (added new files, deleted files, removed a whole s
 Numeric settings such as cache duration and items per page must be whole numbers within the allowed range. If a value is invalid, Icon Manager keeps you on the same settings page and shows the field error inline.
 
 When a setting is overridden in `config/icon-manager.php`, the Control Panel field is skipped during save. Change the config file value instead.
+
+### Icon Type Switches Are Locked
+
+Check `enabledIconTypes` in `config/icon-manager.php`. That map controls all five
+types, including omitted types, which are disabled. Change the map there, or
+remove it to use the Control Panel switches.
 
 ### Icons Not Rendering in Templates
 
