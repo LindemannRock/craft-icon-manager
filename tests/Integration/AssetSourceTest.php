@@ -154,12 +154,12 @@ final class AssetSourceTest extends TestCase
         file_put_contents($this->files . '/icons/arrow.SVG', '<svg xmlns="http://www.w3.org/2000/svg"><circle r="3"/></svg>');
         self::assertStringContainsString('<circle', (string)$icons[0]->getSvg());
         $asset->setFilename('renamed.svg');
-        $asset->title = 'Renamed Arrow';
+        $asset->title = 'Arrow <em>“East”</em> & West';
         IconManager::$plugin->getSettings()->iconSetsVolumeUid = 'different-default';
         $this->swapPluginComponent('icon-manager', 'icons', new IconsService());
         $current = IconManager::$plugin->icons->getIconsBySetId($set->id);
         self::assertSame($icons[0]->name, $current[0]->name);
-        self::assertSame('Renamed Arrow', $current[0]->label);
+        self::assertSame('Arrow <em>“East”</em> & West', $current[0]->label);
         self::assertSame('renamed.svg', $current[0]->metadata['filename']);
         $set->settings['includeSubfolders'] = true;
         self::assertCount(2, $this->source->getIcons($set));

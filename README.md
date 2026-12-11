@@ -354,7 +354,8 @@ sanitizes SVG content when rendering it.
 
 Setup, editing and refreshing require the relevant Icon Manager permission
 plus permission to view assets uploaded by you and other users in the volume.
-Creating subfolders also requires Craft’s **Create folders** permission. Once a
+Bulk enable and disable check these permissions for every selected asset set
+before updating any set. Creating subfolders also requires Craft’s **Create folders** permission. Once a
 set is configured, field users and public templates can use its icons without
 volume-management permissions, so choose folders intended for that library.
 
@@ -686,7 +687,7 @@ Controls the display size of icons in both the field preview and picker:
 In the large picker size, font icons use 54px while SVGs use 64px. Small and medium font icons use the same 32px and 48px sizes as SVGs.
 
 ### Show Labels
-When enabled, displays icon labels below icons in the picker and field preview; an icon name is used when a label is unavailable.
+When enabled, displays icon labels below icons in the picker and field preview; an icon name is used when a label is unavailable. Selected icons display the label or name as plain text, including any markup in an asset title.
 
 ### Enable Search
 Shows a search box in the icon picker for matching names, labels, and keywords across the field's allowed sets. Search ignores letter case and surrounding whitespace. Clear the search or press Escape to return to the selected set.
@@ -1042,7 +1043,8 @@ view both your own and other users’ assets in that volume. A removed or
 inaccessible saved location is shown as unavailable in General settings.
 Opening a set without volume access is denied; a missing folder within an
 accessible volume is shown as unavailable. Changing the defaults does not move
-an existing set.
+an existing set. If a bulk enable or disable request is denied, check access to
+each selected volume or retry with just the sets you can manage.
 
 Confirm that the files appear as SVG assets in Craft’s Assets area. Include
 subfolders if the files are nested, and check that the filesystem can read the

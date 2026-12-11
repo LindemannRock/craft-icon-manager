@@ -239,7 +239,7 @@ final class AssetSourceControllerTest extends TestCase
     {
         $this->permissions = [];
         foreach ([null, 915009] as $id) {
-            foreach (['save', 'edit', 'refresh-icons'] as $action) {
+            foreach (['save', 'edit', 'refresh-icons', 'bulk-enable', 'bulk-disable'] as $action) {
                 $this->request(['iconSetId' => $id]);
                 $controller = $this->controller();
                 try {
@@ -249,6 +249,47 @@ final class AssetSourceControllerTest extends TestCase
                     self::assertSame(403, $error->statusCode);
                 }
             }
+        }
+    }
+
+    public function testBulkStatusChecksEveryVolumeBeforeSavingAnySet(): void
+    {
+        $volumePermissions = $this->permissions;
+        $this->permissions[] = 'iconManager:editIconSets';
+        $local = $this->post(['source' => 'filesystem'])->data;
+        $asset = $this->post(['source' => 'asset-volume', 'folderUid' => 'child'])->data;
+        $sets = IconManager::$plugin->iconSets;
+
+        foreach ([false, true] as $enabled) {
+            $action = $enabled ? 'actionBulkEnable' : 'actionBulkDisable';
+            $ids = [$local->id, -1, $asset->id];
+            foreach ($volumePermissions as $permission) {
+                $this->permissions = ['iconManager:editIconSets', $permission];
+                $this->request(['iconSetIds' => $ids]);
+                try {
+                    $this->controller()->$action();
+                    self::fail('Expected volume permission rejection');
+                } catch (ForbiddenHttpException $error) {
+                    self::assertSame(403, $error->statusCode);
+                }
+                self::assertSame(!$enabled, $sets->getIconSetById($local->id)->enabled);
+                foreach ([$local, $asset] as $set) {
+                    self::assertSame(!$enabled, $sets->getIconSetById($set->id, true)->enabled);
+                }
+            }
+
+            $this->permissions = ['iconManager:editIconSets', ...$volumePermissions];
+            self::assertSame(['success' => true, 'count' => 2], $this->controller()->$action()->data);
+            foreach ([$local, $asset] as $set) {
+                self::assertSame($enabled, $sets->getIconSetById($set->id, true)->enabled);
+            }
+        }
+
+        $this->permissions = ['iconManager:editIconSets'];
+        $this->request(['iconSetIds' => [$local->id]]);
+        foreach (['actionBulkDisable' => false, 'actionBulkEnable' => true] as $action => $enabled) {
+            self::assertSame(['success' => true, 'count' => 1], $this->controller()->$action()->data);
+            self::assertSame($enabled, $sets->getIconSetById($local->id, true)->enabled);
         }
     }
 
@@ -395,6 +436,7 @@ final class AssetSourceControllerTest extends TestCase
     private function request(array $params): void
     {
         $request = new Request(['enableCookieValidation' => false]);
+        $request->getHeaders()->set('Accept', 'application/json');
         $request->setBodyParams($params);
         Craft::$app->set('request', $request);
     }
@@ -403,8 +445,9 @@ final class AssetSourceControllerTest extends TestCase
     {
         $controller = $this->getMockBuilder(IconSetsController::class)
             ->setConstructorArgs(['icon-sets', IconManager::$plugin])
-            ->onlyMethods(['requirePostRequest', 'renderTemplate', 'redirectToPostedUrl'])
+            ->onlyMethods(['requirePostRequest', 'renderTemplate', 'redirectToPostedUrl', 'asJson'])
             ->getMock();
+        $controller->method('asJson')->willReturnCallback(static fn(array $data) => new Response(['format' => Response::FORMAT_JSON, 'data' => $data]));
         $controller->method('renderTemplate')->willReturnCallback(static fn(string $template, array $variables) => new Response(['data' => $variables]));
         $controller->method('redirectToPostedUrl')->willReturnCallback(static fn(?object $set) => new Response(['statusCode' => 302, 'data' => $set]));
         return $controller;

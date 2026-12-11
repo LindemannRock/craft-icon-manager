@@ -62,6 +62,27 @@ function pickerFixture(t, sets = ['first', 'second'], multiple = false) {
 	return {dom, picker, search, input, visibleSets, observers};
 }
 
+for (const multiple of [false, true]) {
+	test(`selected ${multiple ? 'multiple' : 'single'} icons display literal labels and fallback names alongside SVGs`, (t) => {
+		const {picker} = pickerFixture(t, ['first'], multiple);
+		const label = '<em>"East"</em> & West';
+		const fallback = "North <b>'South'</b>";
+		picker.icons = [icon('first', 'compass', label), icon('first', fallback, '')];
+		for (const item of picker.icons) {
+			picker.selectIcon(item);
+			const cards = picker.$field.querySelectorAll('.icon-manager-selected-icon');
+			const expected = multiple && item === picker.icons[1] ? [label, fallback] : [item.label || item.name];
+			assert.equal(cards.length, expected.length);
+			cards.forEach((card, index) => {
+				const caption = card.querySelector('.icon-manager-selected-label');
+				assert.equal(caption.textContent, expected[index]);
+				assert.equal(caption.childElementCount, 0);
+				assert.ok(card.querySelector('svg path'));
+			});
+		}
+	});
+}
+
 test('search matches names, labels and keywords across sets without losing the chosen tab', (t) => {
 	const {picker, input, visibleSets} = pickerFixture(t, ['first', 'second', 'third']);
 	picker.icons = [icon('first', 'home'), icon('second', 'mail', 'Inbox', ['contact']), icon('third', 'contact-person')];

@@ -6,6 +6,13 @@
         window.IconManager = {};
     }
 
+    function selectedLabelHtml(text) {
+        var label = document.createElement('div');
+        label.className = 'icon-manager-selected-label';
+        label.textContent = text;
+        return label.outerHTML;
+    }
+
     IconManager.IconPicker = function(fieldId, settings) {
         this.fieldId = fieldId;
         this.settings = settings || {};
@@ -487,7 +494,7 @@
                         html += '<svg width="' + iconSize + '" height="' + iconSize + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><text x="12" y="16" text-anchor="middle">' + icon.name.charAt(0).toUpperCase() + '</text></svg>';
                     }
                     if (this.showLabels) {
-                        html += '<div class="icon-manager-selected-label">' + (icon.label || icon.name) + '</div>';
+                        html += selectedLabelHtml(icon.label || icon.name);
                     }
                     html += '</div>';
                     $placeholder.outerHTML = html;
@@ -653,7 +660,7 @@
                     }
                     
                     if (self.showLabels) {
-                        gridHtml += '<div class="icon-manager-selected-label">' + (iconData ? (iconData.label || iconData.name) : icon.name) + '</div>';
+                        gridHtml += selectedLabelHtml(iconData ? (iconData.label || iconData.name) : icon.name);
                     }
                     
                     gridHtml += '</div>';
@@ -1057,7 +1064,7 @@
             }
             
             if (this.showLabels) {
-                html += '<div class="icon-manager-selected-label">' + (icon.label || icon.name) + '</div>';
+                html += selectedLabelHtml(icon.label || icon.name);
             }
             html += '</div>';
             

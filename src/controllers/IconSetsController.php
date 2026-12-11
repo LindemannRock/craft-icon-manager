@@ -490,26 +490,7 @@ class IconSetsController extends Controller
      */
     public function actionBulkEnable(): Response
     {
-        $this->requirePostRequest();
-        $this->requireAcceptsJson();
-
-        $iconSetIds = Craft::$app->getRequest()->getRequiredBodyParam('iconSetIds');
-        $count = 0;
-
-        foreach ($iconSetIds as $iconSetId) {
-            $iconSet = IconManager::getInstance()->iconSets->getIconSetById($iconSetId);
-            if ($iconSet) {
-                $iconSet->enabled = true;
-                if (IconManager::getInstance()->iconSets->saveIconSet($iconSet)) {
-                    $count++;
-                }
-            }
-        }
-
-        return $this->asJson([
-            'success' => true,
-            'count' => $count,
-        ]);
+        return $this->_setBulkEnabled(true);
     }
 
     /**
@@ -520,19 +501,30 @@ class IconSetsController extends Controller
      */
     public function actionBulkDisable(): Response
     {
+        return $this->_setBulkEnabled(false);
+    }
+
+    private function _setBulkEnabled(bool $enabled): Response
+    {
         $this->requirePostRequest();
         $this->requireAcceptsJson();
 
         $iconSetIds = Craft::$app->getRequest()->getRequiredBodyParam('iconSetIds');
-        $count = 0;
-
+        $service = IconManager::getInstance()->iconSets;
+        $sets = [];
         foreach ($iconSetIds as $iconSetId) {
-            $iconSet = IconManager::getInstance()->iconSets->getIconSetById($iconSetId);
+            $iconSet = $service->getIconSetById($iconSetId);
             if ($iconSet) {
-                $iconSet->enabled = false;
-                if (IconManager::getInstance()->iconSets->saveIconSet($iconSet)) {
-                    $count++;
-                }
+                $this->_requireAssetManagement($iconSet);
+                $sets[] = $iconSet;
+            }
+        }
+
+        $count = 0;
+        foreach ($sets as $iconSet) {
+            $iconSet->enabled = $enabled;
+            if ($service->saveIconSet($iconSet)) {
+                $count++;
             }
         }
 
