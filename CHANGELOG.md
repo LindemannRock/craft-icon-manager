@@ -1,5 +1,30 @@
 # Changelog
 
+## [5.18.0](https://github.com/LindemannRock/craft-icon-manager/compare/v5.17.1...v5.18.0) - 2026-12-11
+
+
+### Added
+
+* **i18n:** add "Manage Settings" translation across multiple locales ([3131bff](https://github.com/LindemannRock/craft-icon-manager/commit/3131bff8d4c3c6e2bcb5b0acf16eb58ac7557774))
+* **icon-sets:** add asset-folder sources and settings ([7a39546](https://github.com/LindemannRock/craft-icon-manager/commit/7a395460a83d0c4505381b70c8907c03baffb5be))
+* **icon-sets:** remove optimization tools and add searchable previews ([4a77994](https://github.com/LindemannRock/craft-icon-manager/commit/4a77994c25241955699978191661a773afae1865))
+* **migrations:** add schema 1.0.1 settings upgrade ([9a87d59](https://github.com/LindemannRock/craft-icon-manager/commit/9a87d590f8b346ad9d05cbb970cc67d5109120d1))
+
+
+### Fixed
+
+* **cache:** support disposable cache storage ([29e09cc](https://github.com/LindemannRock/craft-icon-manager/commit/29e09cc51a6ea9b523db1547c0244fe8110eca8b))
+* **cli:** report failed SVGO files and return failure status ([74c761e](https://github.com/LindemannRock/craft-icon-manager/commit/74c761e403278b7fcd1b21b64cfa2fd382ac1ac9))
+* **cp:** enforce bulk volume permissions and render labels as text ([f4ca39f](https://github.com/LindemannRock/craft-icon-manager/commit/f4ca39f8d05adab0d7a5bdb38dfde05d5558195a))
+* **deps:** require Craft 5.12.6, Base 5.41.1 and Logging Library 5.21.2 ([30730cb](https://github.com/LindemannRock/craft-icon-manager/commit/30730cb4d110e69a46eb879010c9cd109d3896c8))
+* **fields:** index search keywords for multi-icon field values ([1311580](https://github.com/LindemannRock/craft-icon-manager/commit/1311580441cd57da959b82716231217eb1186e33))
+* **fields:** isolate custom labels for each icon selection ([a2baa5e](https://github.com/LindemannRock/craft-icon-manager/commit/a2baa5ef6976ff9081f85fcd8648333e2d1be35b))
+* **fields:** support Craft Cloud asset delivery ([94a5bb2](https://github.com/LindemannRock/craft-icon-manager/commit/94a5bb2810c18dbdff876a1214cfdfe550c3eb3f))
+* remove unused linkMode parameter from error summary ([486f3a3](https://github.com/LindemannRock/craft-icon-manager/commit/486f3a3ea3d1237a86ebf05952dccd71c3941d45))
+* **settings:** escape cache and icon sets location messages ([7d0463c](https://github.com/LindemannRock/craft-icon-manager/commit/7d0463cbcfd2f748035e739a756b558f9ecd1c8a))
+* **settings:** honor whole-map icon type overrides ([5401555](https://github.com/LindemannRock/craft-icon-manager/commit/54015553bd5555c2a08ff58c5ae6c93c2dbc8332))
+* **settings:** remove unused translation category from error summary ([390afcf](https://github.com/LindemannRock/craft-icon-manager/commit/390afcf24293805c67cefe8d14f2bd1e74dcbd8c))
+
 ## [5.17.1](https://github.com/LindemannRock/craft-icon-manager/compare/v5.17.0...v5.17.1) - 2026-06-29
 
 
