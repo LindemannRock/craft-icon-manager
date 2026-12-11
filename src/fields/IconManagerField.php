@@ -3,7 +3,7 @@
  * Icon Manager plugin for Craft CMS 5.x
  *
  * @link      https://lindemannrock.com
- * @copyright Copyright (c) 2025 LindemannRock
+ * @copyright Copyright (c) 2025-2026 LindemannRock
  */
 
 namespace lindemannrock\iconmanager\fields;
@@ -520,7 +520,10 @@ JS;
         // Get the full icon data from the service
         $icon = IconManager::getInstance()->icons->getIcon($data['iconSetHandle'], $data['name']);
 
-        if (!$icon) {
+        if ($icon) {
+            // Field labels belong to this selection, not the shared catalogue object.
+            $icon = clone $icon;
+        } else {
             // Create a basic icon if not found in cache
             $icon = new Icon([
                 'iconSetHandle' => $data['iconSetHandle'],

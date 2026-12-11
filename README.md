@@ -608,7 +608,8 @@ identifies the editing site's **handle**, not necessarily its language code.
 On the front end, the current site's language is used.
 
 Enable **Allow Custom Labels** on the field when editors need to override a label
-for selected content. These custom labels are stored per site. Use Craft's
+for selected content. Each field selection keeps its own labels, even when several
+fields or entries use the same icon. These custom labels are stored per site. Use Craft's
 **Translate for each site** field translation method when icon selections should
 also vary independently between sites.
 
@@ -1089,6 +1090,13 @@ When a setting is overridden in `config/icon-manager.php`, the Control Panel fie
 Check `enabledIconTypes` in `config/icon-manager.php`. That map controls all five
 types, including omitted types, which are disabled. Change the map there, or
 remove it to use the Control Panel switches.
+
+### A Custom Label Appears on Another Selection
+
+Update Icon Manager and reload the content. Each selection now keeps its own
+label when several fields or entries use the same icon in one request. If an
+incorrect label was already saved, correct that selection in the editor and
+save it again.
 
 ### Icons Not Rendering in Templates
 
