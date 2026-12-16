@@ -92,6 +92,8 @@ See [Usage](#usage) below for template examples and advanced features.
 
 SVG folder sets can read local files or existing Craft assets. Upload files through Craft’s Assets area; direct uploads within Icon Manager and complete Font Awesome Kits/Pro management are not yet available.
 
+Choose **Norwegian Bokmål** as your Craft account language. For custom wording, use `translations/nb/icon-manager.php`. Sites using `nb-NO` fall back to `nb`. Existing `no` and `no-NO` sites keep their `no` overrides. Nynorsk (`nn`) is separate.
+
 ## Requirements
 
 - Craft CMS 5.12.6 or greater
