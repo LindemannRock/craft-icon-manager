@@ -1,9 +1,9 @@
 # Icon Manager for Craft CMS
 
 [![Latest Version](https://img.shields.io/packagist/v/lindemannrock/craft-icon-manager.svg)](https://packagist.org/packages/lindemannrock/craft-icon-manager)
-[![Craft CMS](https://img.shields.io/badge/Craft%20CMS-5.12.6+-orange.svg)](https://craftcms.com/)
+[![Craft CMS](https://img.shields.io/badge/Craft%20CMS-5.12.7+-orange.svg)](https://craftcms.com/)
 [![PHP](https://img.shields.io/badge/PHP-8.3+-blue.svg)](https://php.net/)
-[![Logging Library](https://img.shields.io/badge/Logging%20Library-5.21.2+-green.svg)](https://github.com/LindemannRock/craft-logging-library)
+[![Logging Library](https://img.shields.io/badge/Logging%20Library-5.21.3+-green.svg)](https://github.com/LindemannRock/craft-logging-library)
 [![License](https://img.shields.io/packagist/l/lindemannrock/craft-icon-manager.svg)](LICENSE.md)
 
 Let editors find and select icons for their content, then render those selections in Twig. Icon Manager supports local SVG folders, SVGs in Craft asset volumes, sprites, Font Awesome, Material Icons, and custom icon fonts.
@@ -96,10 +96,10 @@ Choose **Norwegian Bokmål** as your Craft account language. For custom wording,
 
 ## Requirements
 
-- Craft CMS 5.12.6 or greater
+- Craft CMS 5.12.7 or greater
 - PHP 8.3 or greater
-- [LindemannRock Base](https://github.com/LindemannRock/craft-plugin-base) 5.41.1+
-- [Logging Library](https://github.com/LindemannRock/craft-logging-library) 5.21.2+ (required by Composer; install in Craft to enable log viewing)
+- [LindemannRock Base](https://github.com/LindemannRock/craft-plugin-base) 5.43.0+
+- [Logging Library](https://github.com/LindemannRock/craft-logging-library) 5.21.3+ (required by Composer; install in Craft to enable log viewing)
 
 ## Installation
 
