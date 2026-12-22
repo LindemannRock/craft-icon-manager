@@ -9,7 +9,17 @@ composer ci:full    # Static checks and PHPUnit
 composer quality-gate
 ```
 
-The complete gate checks Composer platform requirements and advisories against package-local installed dependencies, or the complete shared installed dependency graph in the supported DDEV workspace. Missing installed dependencies fail the gate rather than producing an empty audit. It also checks the JavaScript behavior tests, and the source-to-distribution asset match. Install the field build/test dependencies first with `npm ci --prefix src/web/assets/field`. The JavaScript checks run with `node --test tests/js/*.test.cjs` and need no logged-in browser or Craft user. The distribution check does not rewrite assets; use `npm run build` after a source change.
+The complete gate checks Composer platform requirements against the runtime that runs Icon Manager. That is the package-local installed dependencies when present. In the supported DDEV workspace it is the shared installed runtime instead. When neither has installed dependencies, the platform check fails.
+
+The package audit covers only Icon Manager's own dependency resolution. It audits the package-local installed dependencies when present. Without them it audits the package `composer.lock`. Without a lock it resolves a copy of `composer.json` in a temporary directory and audits that result. The check removes this directory on success, failure and interruption. The audit never runs empty, and a shared workspace's unrelated packages are never audited here.
+
+Audit the host project separately. From the host project root, run
+
+```sh
+composer audit --abandoned=report
+```
+
+The gate also runs the JavaScript behavior tests and checks that the distribution assets match their source. Install the field build and test dependencies first with `npm ci --prefix src/web/assets/field`. The JavaScript checks run with `node --test tests/js/*.test.cjs` and need no logged-in browser or Craft user. The distribution check does not rewrite assets. Run `npm run build` after a source change.
 
 `Integration/` covers settings, SVG preview/sanitization, field assets, icon-set actions, handle uniqueness and cache lifecycle. `Fixtures/SettingsInstall.php` uses the real installer definitions and seed to create a connection-owned temporary settings table. Persistence tests use that isolated connection; they never alter the installed settings table. Closing the connection removes the temporary table, including when the process exits.
 

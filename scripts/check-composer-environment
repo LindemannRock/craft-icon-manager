@@ -10,26 +10,66 @@ case "$mode" in
     *) echo "Usage: check-composer-environment platform|audit" >&2; exit 2 ;;
 esac
 
-# An audit in a plugin without installed dependencies can misleadingly succeed
-# with no packages checked. Resolve the actual installed Composer project first.
-if [ -f "$PACKAGE_ROOT/vendor/composer/installed.json" ]; then
-    COMPOSER_PROJECT_ROOT="$PACKAGE_ROOT"
-elif [ "$PACKAGE_ROOT" = "$WORKSPACE_ROOT/plugins/icon-manager" ] \
-    && [ -f "$WORKSPACE_ROOT/.ddev/config.yaml" ] \
-    && [ -f "$WORKSPACE_ROOT/vendor/composer/installed.json" ]; then
-    COMPOSER_PROJECT_ROOT="$WORKSPACE_ROOT"
-else
-    echo "No installed Composer environment found for Icon Manager. Install dependencies before running the gate." >&2
-    exit 2
+unset COMPOSER
+
+if [ "$mode" = platform ]; then
+    # Platform requirements are checked against the runtime that actually runs
+    # the package: its own installation, or the supported DDEV workspace.
+    if [ -f "$PACKAGE_ROOT/vendor/composer/installed.json" ]; then
+        COMPOSER_PROJECT_ROOT="$PACKAGE_ROOT"
+    elif [ "$PACKAGE_ROOT" = "$WORKSPACE_ROOT/plugins/icon-manager" ] \
+        && [ -f "$WORKSPACE_ROOT/.ddev/config.yaml" ] \
+        && [ -f "$WORKSPACE_ROOT/vendor/composer/installed.json" ]; then
+        COMPOSER_PROJECT_ROOT="$WORKSPACE_ROOT"
+    else
+        echo "No installed Composer environment found for Icon Manager. Install dependencies before running the gate." >&2
+        exit 2
+    fi
+    printf 'Checking platform against installed dependencies in %s\n' "$COMPOSER_PROJECT_ROOT"
+    exec composer --working-dir="$COMPOSER_PROJECT_ROOT" check-platform-reqs --no-interaction
 fi
 
-printf 'Checking %s against installed dependencies in %s\n' "$mode" "$COMPOSER_PROJECT_ROOT"
-unset COMPOSER
-case "$mode" in
-    platform)
-        exec composer --working-dir="$COMPOSER_PROJECT_ROOT" check-platform-reqs --no-interaction
-        ;;
-    audit)
-        exec composer --working-dir="$COMPOSER_PROJECT_ROOT" audit --abandoned=report --no-interaction
-        ;;
-esac
+# Advisories are checked for Icon Manager's own dependency resolution only,
+# never for a shared host project's unrelated packages.
+if [ -f "$PACKAGE_ROOT/vendor/composer/installed.json" ]; then
+    printf 'Checking audit against installed dependencies in %s\n' "$PACKAGE_ROOT"
+    exec composer --working-dir="$PACKAGE_ROOT" audit --abandoned=report --no-interaction
+fi
+
+if [ -f "$PACKAGE_ROOT/composer.lock" ]; then
+    printf 'Checking audit against the locked dependencies in %s\n' "$PACKAGE_ROOT"
+    exec composer --working-dir="$PACKAGE_ROOT" audit --locked --abandoned=report --no-interaction
+fi
+
+AUDIT_TEMP_ROOT="${TMPDIR:-/tmp}"
+AUDIT_TEMP_ROOT="${AUDIT_TEMP_ROOT%/}"
+AUDIT_WORKTREE=""
+
+cleanup_audit_worktree() {
+    case "$AUDIT_WORKTREE" in
+        "")
+            ;;
+        "$AUDIT_TEMP_ROOT"/icon-manager-composer-audit.*)
+            rm -rf -- "$AUDIT_WORKTREE"
+            AUDIT_WORKTREE=""
+            ;;
+        *)
+            echo "Refusing to remove unexpected Composer audit path: $AUDIT_WORKTREE" >&2
+            return 1
+            ;;
+    esac
+}
+
+trap cleanup_audit_worktree EXIT
+trap 'cleanup_audit_worktree; trap - EXIT; exit 129' HUP
+trap 'cleanup_audit_worktree; trap - EXIT; exit 130' INT
+trap 'cleanup_audit_worktree; trap - EXIT; exit 143' TERM
+
+AUDIT_WORKTREE="$(mktemp -d "$AUDIT_TEMP_ROOT/icon-manager-composer-audit.XXXXXXXX")"
+cp "$PACKAGE_ROOT/composer.json" "$AUDIT_WORKTREE/composer.json"
+
+printf 'Checking audit against an isolated resolution of %s/composer.json\n' "$PACKAGE_ROOT"
+composer --no-plugins --working-dir="$AUDIT_WORKTREE" update --no-install --no-scripts --no-interaction
+status=0
+composer --working-dir="$AUDIT_WORKTREE" audit --locked --abandoned=report --no-interaction || status=$?
+exit "$status"
