@@ -73,6 +73,7 @@
 		"check-platform": "bash scripts/check-composer-environment platform",
 		"audit-dependencies": "bash scripts/check-composer-environment audit",
 		"test:js": "node --test tests/js/*.test.cjs",
+		"quality-gate:local": "@quality-gate",
 		"quality-gate": [
 			"Composer\\Config::disableProcessTimeout",
 			"@php scripts/check-test-conventions.php",

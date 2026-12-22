@@ -1,4 +1,4 @@
-name: CI
+name: Icon Manager CI
 
 on:
   pull_request:
