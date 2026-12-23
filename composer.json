@@ -81,9 +81,9 @@
 			"@php scripts/check-test-conventions.php",
 			"@check-platform",
 			"@audit-dependencies",
+			"bash scripts/check-asset-build",
 			"@ci:full",
-			"@test:js",
-			"bash scripts/check-asset-build"
+			"@test:js"
 		]
 	},
 	"config": {
