@@ -1,5 +1,15 @@
 # Changelog
 
+## [5.18.1](https://github.com/LindemannRock/craft-icon-manager/compare/v5.18.0...v5.18.1) - 2026-12-29
+
+
+### Fixed
+
+* **cp:** display Norwegian Bokmål for Craft accounts ([269a80e](https://github.com/LindemannRock/craft-icon-manager/commit/269a80ef9a926b7b955df0e4fcd995c12cadc9ed))
+* **cp:** preserve header action order on narrow screens ([a28e2e5](https://github.com/LindemannRock/craft-icon-manager/commit/a28e2e569879e4179dfae6a8cb183cfcb275e502))
+* **deps:** require Base 5.44.0 and Logging Library 5.21.4 ([9319719](https://github.com/LindemannRock/craft-icon-manager/commit/931971942159e0c157299cb01667d4bd77b08b5c))
+* **deps:** require Craft 5.12.7 ([7fd2940](https://github.com/LindemannRock/craft-icon-manager/commit/7fd2940640a5a75d2d4958222aa26e0f97508f81))
+
 ## [5.18.0](https://github.com/LindemannRock/craft-icon-manager/compare/v5.17.1...v5.18.0) - 2026-12-11
 
 
